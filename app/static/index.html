@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CVFlow</title>
+<style>
+:root{--bg:#EEF1F4;--panel:#fff;--ink:#15202B;--mute:#5C6B7A;--line:#D9E0E7;--accent:#1F4E79;--on-accent:#fff;--ok:#1E7A55;--bad:#B4541A;
+--sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--serif:"Iowan Old Style","Palatino Linotype",Georgia,serif}
+@media(prefers-color-scheme:dark){:root{--bg:#10161C;--panel:#18212A;--ink:#E8EDF2;--mute:#93A1AF;--line:#2A3642;--ok:#4CC38A;--bad:#E58A52}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans)}
+h1,h2,h3{font-family:var(--serif);font-weight:600;margin:0;letter-spacing:-.01em}
+h1{font-size:28px;line-height:1.2}h2{font-size:20px}h3{font-size:16px}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.accent-t{color:color-mix(in srgb,var(--accent) 65%,var(--ink))}
+.btn{background:var(--accent);color:var(--on-accent);border:0;border-radius:6px;padding:8px 14px;cursor:pointer;font-weight:600}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.danger{background:transparent;color:var(--bad);border:1px solid var(--bad)}
+.btn:disabled{opacity:.5;cursor:default}
+input,select,textarea{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 10px;width:100%}
+textarea{min-height:90px;resize:vertical}
+label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
+.muted{color:var(--mute)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px}
+.chip{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:1px 10px;font-size:13px;margin:2px 4px 2px 0;background:transparent;cursor:default}
+button.chip{cursor:pointer}
+.chip.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.chip.ok{border-color:var(--ok);color:var(--ok)}.chip.miss{border-style:dashed;color:var(--mute)}
+/* layout */
+#shell{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
+nav{background:var(--panel);border-right:1px solid var(--line);padding:22px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
+nav .brand{font:600 22px var(--serif);padding:0 10px 4px}nav .co{padding:0 10px 18px;font-size:13px}
+nav button.item{text-align:left;background:none;border:0;border-radius:6px;padding:9px 10px;cursor:pointer;color:var(--mute);border-left:3px solid transparent}
+nav button.item:hover{background:var(--bg)}
+nav button.item.on{color:var(--ink);font-weight:600;border-left-color:var(--accent);background:var(--bg)}
+nav .sp{flex:1}
+main{padding:30px clamp(16px,4vw,44px);max-width:1100px;width:100%}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.grow{flex:1;min-width:160px}
+.grid2{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:20px;align-items:start}
+.stack>*+*{margin-top:18px}
+@media(max-width:820px){#shell{grid-template-columns:1fr}nav{position:static;height:auto;flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--line);padding:10px}
+nav .brand,nav .co{display:none}nav .sp{display:none}.grid2{grid-template-columns:1fr}}
+/* dropzone */
+.drop{border:2px dashed var(--line);border-radius:10px;padding:26px;text-align:center;cursor:pointer;transition:background .15s,border-color .15s}
+.drop.over{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.queue div{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+.queue .ok{color:var(--ok)}.queue .err{color:var(--bad)}
+/* lists */
+.item-row{display:flex;gap:14px;align-items:center;padding:12px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.item-row:hover{background:color-mix(in srgb,var(--accent) 5%,transparent)}
+.avatar{width:38px;height:38px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font-weight:700;flex:none}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--accent);border-radius:4px;transition:width .5s}
+.skillbar{display:grid;grid-template-columns:130px 1fr 28px;gap:10px;align-items:center;margin:7px 0;font-size:14px}
+.score{font:600 30px var(--serif);min-width:62px;text-align:right}
+.rank{font:600 15px var(--serif);color:var(--mute);width:26px}
+/* drawer */
+#veil{position:fixed;inset:0;background:rgba(10,15,20,.45);opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
+#veil.on{opacity:1;pointer-events:auto}
+#drawer{position:fixed;top:0;right:0;height:100%;width:min(600px,100%);background:var(--bg);z-index:21;transform:translateX(100%);transition:transform .25s;overflow:auto;padding:22px;box-shadow:-8px 0 30px rgba(0,0,0,.2)}
+#drawer.on{transform:none}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:16px 0}
+.tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:8px 12px;cursor:pointer;color:var(--mute)}
+.tabs button.on{color:var(--ink);font-weight:600;border-bottom-color:var(--accent)}
+iframe{width:100%;height:62vh;border:1px solid var(--line);border-radius:8px;background:#fff}
+/* auth */
+.auth{min-height:100vh;display:grid;place-items:center;padding:20px}
+.auth .panel{width:min(400px,100%)}
+#toasts{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;z-index:50}
+.toast{background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;animation:in .2s}
+.toast.err{background:var(--bad);color:#fff}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div><div id="toasts" role="status" aria-live="polite"></div>
+<script>
+const S={token:localStorage.getItem('cvflow_t'),me:null,view:'resumen',cands:[],jobs:[],f:{q:'',skill:'',min:0},jobId:null,pdfUrl:null};
+const $=(s,e=document)=>e.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const canEdit=()=>['admin','recruiter'].includes(S.me?.role);
+const debounce=(fn,ms=250)=>{let t;return(...a)=>{clearTimeout(t);t=setTimeout(()=>fn(...a),ms)}};
+
+function toast(msg,err){const d=document.createElement('div');d.className='toast'+(err?' err':'');d.textContent=msg;$('#toasts').append(d);setTimeout(()=>d.remove(),3500)}
+function brand(c){const r=document.documentElement.style;r.setProperty('--accent',c);const n=parseInt(c.slice(1),16);
+ r.setProperty('--on-accent',(0.299*(n>>16)+0.587*(n>>8&255)+0.114*(n&255))>150?'#111':'#fff')}
+
+async function api(p,o={}){
+ const h={...(o.headers||{})};if(S.token)h.Authorization='Bearer '+S.token;
+ if(o.json!==undefined){h['Content-Type']='application/json';o.body=JSON.stringify(o.json)}
+ const r=await fetch(p,{method:o.method,body:o.body,headers:h});
+ if(r.status===401&&S.token&&!p.startsWith('/auth/login')){logout();throw new Error('Tu sesión expiró. Inicia sesión de nuevo.')}
+ if(!r.ok){let m='Error '+r.status;try{const j=await r.json();m=typeof j.detail==='string'?j.detail:(j.detail?.[0]?.msg||m)}catch{}throw new Error(m)}
+ if(r.status===204)return null;
+ return (r.headers.get('content-type')||'').includes('json')?r.json():r.blob()}
+const run=async(fn)=>{try{return await fn()}catch(e){toast(e.message,true)}};
+function logout(){localStorage.removeItem('cvflow_t');S.token=null;S.me=null;closeDrawer();authView()}
+
+/* ---------- acceso ---------- */
+function authView(mode='login'){
+ const reg=mode==='register';
+ $('#app').innerHTML=`<div class="auth"><form class="panel" id="af">
+  <h1>CVFlow</h1><p class="muted">Convierte cualquier CV en un perfil claro, comparable y listo para decidir.</p>
+  ${reg?'<label for="co">Nombre de la empresa</label><input id="co" required minlength="2">':''}
+  <label for="em">Correo</label><input id="em" type="email" required autocomplete="username">
+  <label for="pw">Contraseña${reg?' (mínimo 8 caracteres)':''}</label><input id="pw" type="password" required minlength="${reg?8:1}" autocomplete="${reg?'new-password':'current-password'}">
+  <div class="row" style="margin-top:18px"><button class="btn grow">${reg?'Crear empresa':'Entrar'}</button></div>
+  <p class="muted" style="margin:14px 0 0">${reg?'¿Ya tienes cuenta?':'¿Tu empresa aún no está en CVFlow?'} <a href="#" id="sw">${reg?'Entrar':'Crear una empresa'}</a></p></form></div>`;
+ $('#sw').onclick=e=>{e.preventDefault();authView(reg?'login':'register')};
+ $('#af').onsubmit=e=>{e.preventDefault();run(async()=>{
+  const body=reg?{company:$('#co').value,email:$('#em').value,password:$('#pw').value}:{email:$('#em').value,password:$('#pw').value};
+  const t=await api(reg?'/auth/register':'/auth/login',{method:'POST',json:body});
+  S.token=t.access_token;localStorage.setItem('cvflow_t',S.token);await boot()})}}
+
+/* ---------- estructura ---------- */
+const NAV=[['resumen','Resumen'],['candidatos','Candidatos'],['vacantes','Vacantes'],['equipo','Marca y equipo']];
+function shell(){
+ $('#app').innerHTML=`<div id="shell"><nav><div class="brand">CVFlow</div><div class="co muted">${esc(S.me.company)}</div>
+  ${NAV.map(([k,l])=>`<button class="item ${S.view===k?'on':''}" data-v="${k}">${l}</button>`).join('')}
+  <div class="sp"></div><div class="muted" style="font-size:13px;padding:0 10px">${esc(S.me.email)}<br>Rol: ${esc(S.me.role)}</div>
+  <button class="item" id="out">Cerrar sesión</button></nav><main id="view"></main></div>
+  <div id="veil"></div><aside id="drawer" aria-label="Detalle del candidato"></aside>`;
+ document.querySelectorAll('nav .item[data-v]').forEach(b=>b.onclick=()=>go(b.dataset.v));
+ $('#out').onclick=logout;$('#veil').onclick=closeDrawer;
+ document.onkeydown=e=>{if(e.key==='Escape')closeDrawer()}}
+function go(v){S.view=v;shell();({resumen,candidatos,vacantes,equipo})[v]()}
+async function loadAll(){const[c,j]=await Promise.all([api('/candidates?limit=200'),api('/jobs')]);S.cands=c;S.jobs=j}
+const initials=n=>(n||'?').split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+
+/* ---------- resumen ---------- */
+function resumen(){const v=$('#view');v.innerHTML='<p class="muted">Cargando…</p>';
+ run(async()=>{await loadAll();const c=S.cands;
+  const avg=c.length?(c.reduce((a,x)=>a+x.years_experience,0)/c.length).toFixed(1):0;
+  const freq={};c.forEach(x=>x.skills.forEach(s=>freq[s]=(freq[s]||0)+1));
+  const top=Object.entries(freq).sort((a,b)=>b[1]-a[1]).slice(0,8),max=top[0]?.[1]||1;
+  if(!c.length){v.innerHTML=`<h1>Empieza subiendo CVs</h1><p class="muted">Arrastra PDF, Word o texto y CVFlow los convierte en perfiles estructurados.</p><p><button class="btn" id="g">Subir CVs</button></p>`;$('#g').onclick=()=>go('candidatos');return}
+  v.innerHTML=`<div class="stack"><div><h1>Tienes ${c.length} candidato${c.length>1?'s':''}, ${S.jobs.length} vacante${S.jobs.length===1?'':'s'} y ${avg} años de experiencia promedio.</h1></div>
+  <div class="grid2" style="grid-template-columns:1fr 1fr"><div class="panel"><h3>Habilidades más frecuentes</h3>
+   ${top.map(([s,n])=>`<div class="skillbar"><span>${esc(s)}</span><div class="bar"><i style="width:${n/max*100}%"></i></div><b>${n}</b></div>`).join('')||'<p class="muted">Aún no se detectaron habilidades.</p>'}</div>
+  <div class="panel"><h3>Últimos candidatos</h3>${c.slice(0,6).map(x=>`<div class="item-row" data-id="${x.id}"><div class="avatar">${esc(initials(x.full_name))}</div><div class="grow"><b>${esc(x.full_name||'Sin nombre')}</b><div class="muted">${x.years_experience} años</div></div></div>`).join('')}</div></div></div>`;
+  v.querySelectorAll('[data-id]').forEach(r=>r.onclick=()=>openCand(+r.dataset.id))})}
+
+/* ---------- candidatos ---------- */
+function candidatos(){const v=$('#view');
+ v.innerHTML=`<div class="stack"><h1>Candidatos</h1>
+ ${canEdit()?`<div class="panel"><div class="drop" id="dz" tabindex="0" role="button"><b>Arrastra los CVs aquí</b><div class="muted">o haz clic para elegir archivos (PDF, DOCX o TXT, hasta 10 MB)</div></div>
+  <input type="file" id="fi" multiple accept=".pdf,.docx,.txt,.md" hidden>
+  <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="cons" style="width:auto" checked> Los candidatos dieron su consentimiento para el tratamiento de sus datos</label>
+  <div class="queue" id="q"></div></div>`:''}
+ <div class="panel"><div class="row"><input class="grow" id="q1" placeholder="Buscar por nombre o texto del CV" value="${esc(S.f.q)}">
+  <label class="row" style="margin:0">Experiencia mínima <input type="range" id="mn" min="0" max="15" value="${S.f.min}" style="width:120px"><b id="mv">${S.f.min}</b> años</label></div>
+  <div id="chips" style="margin:10px 0"></div><div id="list"></div></div></div>`;
+ if(canEdit()){const dz=$('#dz'),fi=$('#fi');
+  dz.onclick=()=>fi.click();dz.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fi.click()}};
+  ['dragover','dragenter'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.add('over')}));
+  ['dragleave','drop'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.remove('over')}));
+  dz.addEventListener('drop',e=>upload([...e.dataTransfer.files]));fi.onchange=()=>{upload([...fi.files]);fi.value=''}}
+ $('#q1').oninput=debounce(e=>{S.f.q=e.target.value;refresh()});
+ $('#mn').oninput=e=>{S.f.min=+e.target.value;$('#mv').textContent=S.f.min;refresh()};
+ refresh(true)}
+async function upload(files){const q=$('#q'),cons=$('#cons').checked;
+ for(const f of files){const row=document.createElement('div');row.innerHTML=`<span>${esc(f.name)}</span><span class="muted">Procesando…</span>`;q.append(row);
+  const fd=new FormData();fd.append('file',f);
+  try{const r=await fetch('/candidates/upload?consent='+cons,{method:'POST',headers:{Authorization:'Bearer '+S.token},body:fd});
+   const j=await r.json();if(!r.ok)throw new Error(typeof j.detail==='string'?j.detail:'No se pudo leer el archivo');
+   row.lastChild.className='ok';row.lastChild.textContent='Listo: '+(j.full_name||'sin nombre');}
+  catch(e){row.lastChild.className='err';row.lastChild.textContent=e.message}}
+ refresh(true)}
+async function refresh(chips){run(async()=>{
+ const p=new URLSearchParams({q:S.f.q,min_years:S.f.min,limit:200});if(S.f.skill)p.set('skill',S.f.skill);
+ S.cands=await api('/candidates?'+p);
+ if(chips){const all=await api('/candidates?limit=200'),fr={};all.forEach(x=>x.skills.forEach(s=>fr[s]=(fr[s]||0)+1));
+  const t=Object.entries(fr).sort((a,b)=>b[1]-a[1]).slice(0,14).map(x=>x[0]);
+  $('#chips').innerHTML=t.length?'<span class="muted">Filtrar por habilidad: </span>'+t.map(s=>`<button class="chip ${S.f.skill===s?'on':''}" data-s="${esc(s)}">${esc(s)}</button>`).join(''):'';
+  document.querySelectorAll('#chips [data-s]').forEach(b=>b.onclick=()=>{S.f.skill=S.f.skill===b.dataset.s?'':b.dataset.s;refresh(true)})}
+ $('#list').innerHTML=S.cands.length?S.cands.map(x=>`<div class="item-row" data-id="${x.id}" tabindex="0"><div class="avatar">${esc(initials(x.full_name))}</div>
+  <div class="grow"><b>${esc(x.full_name||'Sin nombre')}</b><div class="muted">${esc(x.email)} ${x.years_experience} años</div>
+  <div>${x.skills.slice(0,6).map(s=>`<span class="chip">${esc(s)}</span>`).join('')}</div></div></div>`).join('')
+  :'<p class="muted">Ningún candidato coincide. Cambia los filtros o sube más CVs.</p>';
+ document.querySelectorAll('#list [data-id]').forEach(r=>{r.onclick=()=>openCand(+r.dataset.id);r.onkeydown=e=>{if(e.key==='Enter')openCand(+r.dataset.id)}})})}
+
+/* ---------- panel de candidato ---------- */
+function closeDrawer(){$('#drawer')?.classList.remove('on');$('#veil')?.classList.remove('on');if(S.pdfUrl){URL.revokeObjectURL(S.pdfUrl);S.pdfUrl=null}}
+function openCand(id){run(async()=>{const c=await api('/candidates/'+id);
+ $('#drawer').innerHTML=`<div class="row"><div class="avatar">${esc(initials(c.full_name))}</div><div class="grow"><h2>${esc(c.full_name||'Sin nombre')}</h2><div class="muted">${c.years_experience} años de experiencia</div></div><button class="btn ghost" id="x" aria-label="Cerrar">Cerrar</button></div>
+ <div class="tabs"><button class="on" data-t="p">Perfil</button><button data-t="c">CV en PDF</button></div><div id="tb"></div>`;
+ $('#drawer').classList.add('on');$('#veil').classList.add('on');$('#x').onclick=closeDrawer;
+ const tabs=document.querySelectorAll('.tabs button');
+ tabs.forEach(b=>b.onclick=()=>{tabs.forEach(t=>t.classList.toggle('on',t===b));b.dataset.t==='p'?profileTab(c):pdfTab(c)});
+ profileTab(c)})}
+function profileTab(c){const ro=canEdit()?'':'disabled';
+ $('#tb').innerHTML=`<div class="panel"><div class="row"><div class="grow"><label>Nombre</label><input id="e_n" value="${esc(c.full_name)}" ${ro}></div><div class="grow"><label>Correo</label><input id="e_e" value="${esc(c.email)}" ${ro}></div></div>
+ <div class="row"><div class="grow"><label>Teléfono</label><input id="e_p" value="${esc(c.phone)}" ${ro}></div><div class="grow"><label>Ciudad o país</label><input id="e_l" value="${esc(c.location)}" ${ro}></div></div>
+ <label>Resumen</label><textarea id="e_s" ${ro}>${esc(c.summary)}</textarea>
+ <label>Habilidades (separadas por coma)</label><input id="e_k" value="${esc(c.skills.join(', '))}" ${ro}>
+ ${c.experience.length?`<label>Experiencia detectada</label><ul>${c.experience.map(x=>`<li>${esc(x.detail||[x.title,x.company,x.start&&x.start+'-'+(x.end||'')].filter(Boolean).join(' en '))}</li>`).join('')}</ul>`:''}
+ ${c.education.length?`<label>Educación detectada</label><ul>${c.education.map(x=>`<li>${esc(x.detail||[x.degree,x.institution,x.year].filter(Boolean).join(', '))}</li>`).join('')}</ul>`:''}
+ <div class="row" style="margin-top:16px">${canEdit()?'<button class="btn" id="sv">Guardar cambios</button>':''}${S.me.role==='admin'?'<button class="btn danger" id="dl">Eliminar candidato</button>':''}</div></div>`;
+ $('#sv')&&($('#sv').onclick=()=>run(async()=>{await api('/candidates/'+c.id,{method:'PATCH',json:{full_name:$('#e_n').value,email:$('#e_e').value,phone:$('#e_p').value,location:$('#e_l').value,summary:$('#e_s').value,skills:$('#e_k').value.split(',').map(s=>s.trim()).filter(Boolean)}});toast('Cambios guardados');if(S.view==='candidatos')refresh(true)}));
+ $('#dl')&&($('#dl').onclick=()=>{if(confirm('Se borrarán el perfil y el archivo original. Esta acción no se puede deshacer.'))run(async()=>{await api('/candidates/'+c.id,{method:'DELETE'});toast('Candidato eliminado');closeDrawer();go(S.view)})})}
+function pdfTab(c){
+ $('#tb').innerHTML=`<div class="row" style="margin-bottom:10px"><select id="pl" style="width:auto"><option value="es">Español</option><option value="en">English</option></select>
+ <label class="row" style="margin:0;color:var(--ink)"><input type="checkbox" id="pa" style="width:auto"> Ocultar datos personales</label><a class="btn ghost" id="dw" style="margin-left:auto;text-decoration:none">Descargar PDF</a></div><iframe id="fr" title="Vista previa del CV"></iframe>`;
+ $('#pl').value=S.me.default_language||'es';
+ const load=()=>run(async()=>{const b=await api(`/candidates/${c.id}/cv.pdf?lang=${$('#pl').value}&anonymize=${$('#pa').checked}`);
+  if(S.pdfUrl)URL.revokeObjectURL(S.pdfUrl);S.pdfUrl=URL.createObjectURL(b);$('#fr').src=S.pdfUrl;$('#dw').href=S.pdfUrl;$('#dw').download=`cv_${c.id}.pdf`});
+ $('#pl').onchange=load;$('#pa').onchange=load;load()}
+
+/* ---------- vacantes ---------- */
+function vacantes(){const v=$('#view');
+ v.innerHTML=`<div class="stack"><h1>Vacantes</h1><div class="grid2"><div class="stack">
+ ${canEdit()?`<form class="panel" id="jf"><h3>Nueva vacante</h3><label>Cargo</label><input id="jt" required>
+  <label>Descripción</label><textarea id="jd" required></textarea><label>Habilidades requeridas (separadas por coma)</label><input id="js" placeholder="python, sql, liderazgo">
+  <label>Años mínimos de experiencia</label><input id="jm" type="number" min="0" step="0.5" value="0"><p><button class="btn">Crear vacante</button></p></form>`:''}
+ <div class="panel"><h3>Vacantes abiertas</h3><div id="jl"></div></div></div><div class="panel" id="rk"><p class="muted">Elige una vacante para ver el ranking de candidatos y por qué quedó cada uno en su lugar.</p></div></div></div>`;
+ $('#jf')&&($('#jf').onsubmit=e=>{e.preventDefault();run(async()=>{const j=await api('/jobs',{method:'POST',json:{title:$('#jt').value,description:$('#jd').value,required_skills:$('#js').value.split(',').map(s=>s.trim().toLowerCase()).filter(Boolean),min_years:+$('#jm').value||0}});toast('Vacante creada');S.jobId=j.id;vacantes()})});
+ run(async()=>{S.jobs=await api('/jobs');$('#jl').innerHTML=S.jobs.length?S.jobs.map(j=>`<div class="item-row" data-j="${j.id}"><div class="grow"><b>${esc(j.title)}</b><div class="muted">${j.required_skills.length} habilidades, mínimo ${j.min_years} años</div></div></div>`).join(''):'<p class="muted">Crea tu primera vacante para rankear candidatos.</p>';
+  document.querySelectorAll('[data-j]').forEach(r=>r.onclick=()=>ranking(+r.dataset.j));if(S.jobId)ranking(S.jobId)})}
+function ranking(id){S.jobId=id;const box=$('#rk'),job=S.jobs.find(j=>j.id===id);box.innerHTML='<p class="muted">Calculando ranking…</p>';
+ run(async()=>{const r=await api(`/jobs/${id}/ranking`);
+  box.innerHTML=`<h2>${esc(job.title)}</h2><p class="muted">La puntuación sugiere un orden de revisión. La decisión final es de tu equipo.</p>`+(r.length?r.map((x,i)=>`<div class="item-row" data-id="${x.candidate_id}" style="align-items:flex-start"><span class="rank">#${i+1}</span>
+   <div class="grow"><b>${esc(x.full_name||'Sin nombre')}</b><div class="bar" style="margin:6px 0"><i style="width:${x.score}%"></i></div>
+   <div>${x.matched_skills.map(s=>`<span class="chip ok">${esc(s)}</span>`).join('')}${x.missing_skills.map(s=>`<span class="chip miss">falta ${esc(s)}</span>`).join('')}</div>
+   <div class="muted" style="font-size:13px">${esc(x.explanation)}</div></div><div class="score accent-t">${x.score}</div></div>`).join(''):'<p class="muted">Aún no hay candidatos para comparar. Sube CVs en la sección Candidatos.</p>');
+  box.querySelectorAll('[data-id]').forEach(r=>r.onclick=()=>openCand(+r.dataset.id))})}
+
+/* ---------- marca y equipo ---------- */
+function equipo(){const v=$('#view'),adm=S.me.role==='admin';
+ v.innerHTML=`<div class="stack"><h1>Marca y equipo</h1><div class="grid2" style="grid-template-columns:1fr 1fr">
+ <div class="panel"><h3>Marca en los CVs en PDF</h3><p class="muted">El color se aplica a esta interfaz mientras lo eliges y a todos los PDF que exportes.</p>
+  <label>Color de la empresa</label><input type="color" id="bc" value="${S.me.brand_color}" ${adm?'':'disabled'} style="height:44px;padding:4px">
+  <label>Idioma por defecto del CV</label><select id="bl" ${adm?'':'disabled'}><option value="es">Español</option><option value="en">English</option></select>
+  ${adm?'<p><button class="btn" id="bs">Guardar marca</button></p>':'<p class="muted">Solo un administrador puede cambiar la marca.</p>'}</div>
+ ${adm?`<form class="panel" id="uf"><h3>Invitar a una persona</h3><label>Correo</label><input id="ue" type="email" required><label>Contraseña temporal</label><input id="up" type="password" minlength="8" required>
+  <label>Rol</label><select id="ur"><option value="recruiter">Reclutador: sube y edita</option><option value="viewer">Visor: solo consulta</option><option value="admin">Administrador</option></select><p><button class="btn">Crear usuario</button></p></form>`:''}</div></div>`;
+ $('#bl').value=S.me.default_language;
+ $('#bc').oninput=e=>brand(e.target.value);
+ $('#bs')&&($('#bs').onclick=()=>run(async()=>{await api('/auth/branding',{method:'PUT',json:{brand_color:$('#bc').value,default_language:$('#bl').value}});S.me.brand_color=$('#bc').value;S.me.default_language=$('#bl').value;toast('Marca guardada')}));
+ $('#uf')&&($('#uf').onsubmit=e=>{e.preventDefault();run(async()=>{await api('/auth/users',{method:'POST',json:{email:$('#ue').value,password:$('#up').value,role:$('#ur').value}});toast('Usuario creado');e.target.reset()})})}
+
+async function boot(){
+ if(!S.token)return authView();
+ try{S.me=await api('/auth/me');brand(S.me.brand_color);go('resumen')}catch{logout()}}
+boot();
+</script>
+</body>
+</html>
