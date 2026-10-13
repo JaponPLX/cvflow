@@ -3,246 +3,3242 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>CVFlow</title>
+<title>CVFlow — Plataforma de Selección & IA</title>
 <style>
-:root{--bg:#EEF1F4;--panel:#fff;--ink:#15202B;--mute:#5C6B7A;--line:#D9E0E7;--accent:#1F4E79;--on-accent:#fff;--ok:#1E7A55;--bad:#B4541A;
---sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--serif:"Iowan Old Style","Palatino Linotype",Georgia,serif}
-@media(prefers-color-scheme:dark){:root{--bg:#10161C;--panel:#18212A;--ink:#E8EDF2;--mute:#93A1AF;--line:#2A3642;--ok:#4CC38A;--bad:#E58A52}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans)}
-h1,h2,h3{font-family:var(--serif);font-weight:600;margin:0;letter-spacing:-.01em}
-h1{font-size:28px;line-height:1.2}h2{font-size:20px}h3{font-size:16px}
-button,input,select,textarea{font:inherit;color:inherit}
-:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.accent-t{color:color-mix(in srgb,var(--accent) 65%,var(--ink))}
-.btn{background:var(--accent);color:var(--on-accent);border:0;border-radius:6px;padding:8px 14px;cursor:pointer;font-weight:600}
-.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
-.btn.danger{background:transparent;color:var(--bad);border:1px solid var(--bad)}
-.btn:disabled{opacity:.5;cursor:default}
-input,select,textarea{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 10px;width:100%}
-textarea{min-height:90px;resize:vertical}
-label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
-.muted{color:var(--mute)}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px}
-.chip{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:1px 10px;font-size:13px;margin:2px 4px 2px 0;background:transparent;cursor:default}
-button.chip{cursor:pointer}
-.chip.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
-.chip.ok{border-color:var(--ok);color:var(--ok)}.chip.miss{border-style:dashed;color:var(--mute)}
-/* layout */
-#shell{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
-nav{background:var(--panel);border-right:1px solid var(--line);padding:22px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
-nav .brand{font:600 22px var(--serif);padding:0 10px 4px}nav .co{padding:0 10px 18px;font-size:13px}
-nav button.item{text-align:left;background:none;border:0;border-radius:6px;padding:9px 10px;cursor:pointer;color:var(--mute);border-left:3px solid transparent}
-nav button.item:hover{background:var(--bg)}
-nav button.item.on{color:var(--ink);font-weight:600;border-left-color:var(--accent);background:var(--bg)}
-nav .sp{flex:1}
-main{padding:30px clamp(16px,4vw,44px);max-width:1100px;width:100%}
-.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.grow{flex:1;min-width:160px}
-.grid2{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:20px;align-items:start}
-.stack>*+*{margin-top:18px}
-@media(max-width:820px){#shell{grid-template-columns:1fr}nav{position:static;height:auto;flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--line);padding:10px}
-nav .brand,nav .co{display:none}nav .sp{display:none}.grid2{grid-template-columns:1fr}}
-/* dropzone */
-.drop{border:2px dashed var(--line);border-radius:10px;padding:26px;text-align:center;cursor:pointer;transition:background .15s,border-color .15s}
-.drop.over{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent)}
-.queue div{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
-.queue .ok{color:var(--ok)}.queue .err{color:var(--bad)}
-/* lists */
-.item-row{display:flex;gap:14px;align-items:center;padding:12px 4px;border-bottom:1px solid var(--line);cursor:pointer}
-.item-row:hover{background:color-mix(in srgb,var(--accent) 5%,transparent)}
-.avatar{width:38px;height:38px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font-weight:700;flex:none}
-.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--accent);border-radius:4px;transition:width .5s}
-.skillbar{display:grid;grid-template-columns:130px 1fr 28px;gap:10px;align-items:center;margin:7px 0;font-size:14px}
-.score{font:600 30px var(--serif);min-width:62px;text-align:right}
-.rank{font:600 15px var(--serif);color:var(--mute);width:26px}
-/* drawer */
-#veil{position:fixed;inset:0;background:rgba(10,15,20,.45);opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
-#veil.on{opacity:1;pointer-events:auto}
-#drawer{position:fixed;top:0;right:0;height:100%;width:min(600px,100%);background:var(--bg);z-index:21;transform:translateX(100%);transition:transform .25s;overflow:auto;padding:22px;box-shadow:-8px 0 30px rgba(0,0,0,.2)}
-#drawer.on{transform:none}
-.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:16px 0}
-.tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:8px 12px;cursor:pointer;color:var(--mute)}
-.tabs button.on{color:var(--ink);font-weight:600;border-bottom-color:var(--accent)}
-iframe{width:100%;height:62vh;border:1px solid var(--line);border-radius:8px;background:#fff}
-/* auth */
-.auth{min-height:100vh;display:grid;place-items:center;padding:20px}
-.auth .panel{width:min(400px,100%)}
-#toasts{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;z-index:50}
-.toast{background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;animation:in .2s}
-.toast.err{background:var(--bad);color:#fff}
-@keyframes in{from{opacity:0;transform:translateY(8px)}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+:root {
+  --bg: #F4F6F9;
+  --panel: #FFFFFF;
+  --panel-alt: #F8FAFC;
+  --ink: #0F172A;
+  --mute: #64748B;
+  --line: #E2E8F0;
+  --accent: #1F4E79;
+  --on-accent: #FFFFFF;
+  --accent-soft: rgba(31, 78, 121, 0.08);
+  --ok: #059669;
+  --ok-soft: #ECFDF5;
+  --bad: #DC2626;
+  --bad-soft: #FEF2F2;
+  --warn: #D97706;
+  --warn-soft: #FFFBEB;
+  --info: #2563EB;
+  --info-soft: #EFF6FF;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --serif: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --radius: 10px;
+  --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+  --shadow-lg: 0 10px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.04);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0B0F17;
+    --panel: #131A26;
+    --panel-alt: #182232;
+    --ink: #F1F5F9;
+    --mute: #94A3B8;
+    --line: #222F3E;
+    --accent-soft: rgba(255, 255, 255, 0.06);
+    --ok: #10B981;
+    --ok-soft: rgba(16, 185, 129, 0.12);
+    --bad: #EF4444;
+    --bad-soft: rgba(239, 68, 68, 0.12);
+    --warn: #F59E0B;
+    --warn-soft: rgba(245, 158, 11, 0.12);
+    --info: #3B82F6;
+    --info-soft: rgba(59, 130, 246, 0.12);
+  }
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 var(--sans); -webkit-font-smoothing: antialiased; }
+h1, h2, h3, h4 { font-family: var(--serif); font-weight: 700; margin: 0; color: var(--ink); letter-spacing: -0.02em; }
+h1 { font-size: 26px; line-height: 1.25; }
+h2 { font-size: 20px; }
+h3 { font-size: 16px; font-weight: 600; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Global Header Bar */
+#topbar {
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 24px;
+  gap: 16px;
+}
+.brand-title { display: flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 800; color: var(--ink); text-decoration: none; }
+.brand-pill { background: var(--accent); color: var(--on-accent); font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+
+.mode-switcher {
+  display: flex;
+  background: var(--bg);
+  padding: 4px;
+  border-radius: 99px;
+  border: 1px solid var(--line);
+  gap: 4px;
+}
+.mode-btn {
+  border: 0;
+  background: transparent;
+  padding: 6px 16px;
+  border-radius: 99px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--mute);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.2s ease;
+}
+.mode-btn.active {
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+}
+
+.btn {
+  background: var(--accent);
+  color: var(--on-accent);
+  border: 0;
+  border-radius: 8px;
+  padding: 8px 16px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+  text-decoration: none;
+}
+.btn:hover { opacity: 0.92; transform: translateY(-1px); }
+.btn:active { transform: translateY(0); }
+.btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+.btn.ghost:hover { background: var(--bg); }
+.btn.danger { background: var(--bad); color: #fff; }
+.btn.sm { padding: 5px 10px; font-size: 12px; border-radius: 6px; }
+.btn.ai-btn { background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%); color: #fff; border: 0; box-shadow: 0 2px 8px rgba(124, 58, 237, 0.25); }
+.btn.ai-btn:hover { opacity: 0.95; }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+input, select, textarea {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 9px 12px;
+  width: 100%;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); outline: none; }
+textarea { min-height: 90px; resize: vertical; }
+label { display: block; font-size: 13px; font-weight: 600; color: var(--mute); margin: 12px 0 5px; }
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 22px;
+  box-shadow: var(--shadow);
+}
+.muted { color: var(--mute); }
+.row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.grow { flex: 1; min-width: 160px; }
+.grid2 { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 24px; align-items: start; }
+.grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; }
+.grid4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+.stack > * + * { margin-top: 18px; }
+
+/* Status Badges */
+.badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 99px; font-size: 12px; font-weight: 600; }
+.badge.nuevo { background: var(--info-soft); color: var(--info); }
+.badge.revisado { background: var(--warn-soft); color: var(--warn); }
+.badge.entrevista { background: rgba(124, 58, 237, 0.1); color: #7C3AED; }
+.badge.seleccionado { background: var(--ok-soft); color: var(--ok); }
+.badge.descartado { background: var(--bad-soft); color: var(--bad); }
+.badge.honor { background: #FEF3C7; color: #92400E; border: 1px solid #FCD34D; }
+.badge.uni { background: rgba(0, 51, 102, 0.1); color: #003366; font-weight: 700; }
+.badge.gpa { background: rgba(5, 150, 105, 0.12); color: var(--ok); font-weight: 800; font-size: 13px; }
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  padding: 2px 10px;
+  font-size: 12px;
+  margin: 2px 4px 2px 0;
+  background: var(--panel);
+  color: var(--ink);
+}
+button.chip { cursor: pointer; transition: all 0.15s; }
+button.chip:hover { border-color: var(--accent); }
+.chip.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.chip.ok { border-color: var(--ok); color: var(--ok); background: var(--ok-soft); }
+.chip.miss { border-style: dashed; color: var(--mute); }
+
+/* Layout Empresa */
+#shell-empresa { display: grid; grid-template-columns: 240px 1fr; min-height: calc(100vh - 61px); }
+nav.emp-nav {
+  background: var(--panel);
+  border-right: 1px solid var(--line);
+  padding: 20px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  position: sticky;
+  top: 61px;
+  height: calc(100vh - 61px);
+}
+nav.emp-nav .co-title { font-weight: 700; font-size: 15px; padding: 4px 10px 2px; }
+nav.emp-nav .co-sub { font-size: 12px; color: var(--mute); padding: 0 10px 16px; }
+nav.emp-nav button.nav-item {
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  padding: 10px 12px;
+  cursor: pointer;
+  color: var(--mute);
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  transition: all 0.15s;
+}
+nav.emp-nav button.nav-item:hover { background: var(--bg); color: var(--ink); }
+nav.emp-nav button.nav-item.on { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+nav.emp-nav .sp { flex: 1; }
+
+main.main-content {
+  padding: 30px clamp(16px, 4vw, 48px);
+  max-width: 1200px;
+  width: 100%;
+}
+
+/* Candidate Portal Layout */
+#shell-candidato {
+  padding: 30px clamp(16px, 5vw, 60px);
+  max-width: 1100px;
+  margin: 0 auto;
+}
+.hero-box {
+  background: linear-gradient(135deg, rgba(31, 78, 121, 0.08) 0%, rgba(124, 58, 237, 0.06) 100%);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 36px 30px;
+  text-align: center;
+  margin-bottom: 28px;
+}
+.cand-tabs {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 24px;
+}
+.cand-tab-btn {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  padding: 10px 20px;
+  border-radius: 99px;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--mute);
+  transition: all 0.15s;
+}
+.cand-tab-btn.active {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+/* Metrics KPI Cards */
+.kpi-card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  box-shadow: var(--shadow);
+}
+.kpi-val { font-size: 32px; font-weight: 800; font-family: var(--serif); color: var(--ink); }
+.kpi-label { font-size: 13px; color: var(--mute); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+
+/* Dropzones */
+.drop {
+  border: 2px dashed var(--line);
+  border-radius: var(--radius);
+  padding: 28px;
+  text-align: center;
+  cursor: pointer;
+  background: var(--panel-alt);
+  transition: border-color 0.15s, background 0.15s;
+}
+.drop:hover, .drop.over {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.queue div { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.queue .ok { color: var(--ok); font-weight: 600; }
+.queue .err { color: var(--bad); font-weight: 600; }
+
+/* Item rows & avatars */
+.item-row {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  margin-bottom: 10px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.item-row:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow);
+}
+.avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 16px;
+  flex: none;
+}
+.bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--accent); border-radius: 4px; transition: width 0.5s; }
+.score-circle {
+  font-size: 26px;
+  font-weight: 800;
+  font-family: var(--serif);
+  color: var(--accent);
+  min-width: 50px;
+  text-align: right;
+}
+
+/* AI Coaching Display */
+.ai-box {
+  background: linear-gradient(145deg, var(--panel) 0%, var(--panel-alt) 100%);
+  border: 1px solid var(--line);
+  border-left: 4px solid #7C3AED;
+  border-radius: var(--radius);
+  padding: 20px;
+  margin: 14px 0;
+}
+.ai-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 99px;
+  text-transform: uppercase;
+}
+
+/* Drawer & Modal */
+#veil { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(2px); opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 40; }
+#veil.on { opacity: 1; pointer-events: auto; }
+#drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  height: 100%;
+  width: min(680px, 100%);
+  background: var(--bg);
+  z-index: 41;
+  transform: translateX(100%);
+  transition: transform 0.25s ease-out;
+  overflow: auto;
+  padding: 26px;
+  box-shadow: -10px 0 40px rgba(0, 0, 0, 0.2);
+}
+#drawer.on { transform: none; }
+.drawer-tabs { display: flex; gap: 8px; border-bottom: 1px solid var(--line); margin: 18px 0; padding-bottom: 2px; }
+.drawer-tabs button { background: none; border: 0; border-bottom: 3px solid transparent; padding: 8px 14px; cursor: pointer; color: var(--mute); font-weight: 600; font-size: 14px; }
+.drawer-tabs button.on { color: var(--accent); border-bottom-color: var(--accent); }
+
+#modal {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(0.95);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 28px;
+  max-width: 580px;
+  width: 92%;
+  max-height: 90vh;
+  overflow-y: auto;
+  z-index: 42;
+  box-shadow: var(--shadow-lg);
+  display: none;
+  transition: all 0.2s;
+}
+#modal.on { display: block; transform: translate(-50%, -50%) scale(1); }
+
+/* Toasts */
+#toasts { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; z-index: 60; }
+.toast { background: var(--ink); color: var(--bg); padding: 10px 18px; border-radius: 8px; font-weight: 500; font-size: 14px; box-shadow: var(--shadow-lg); animation: in 0.2s; }
+.toast.err { background: var(--bad); color: #fff; }
+@keyframes in { from { opacity: 0; transform: translateY(10px); } }
+
+@media (max-width: 860px) {
+  #shell-empresa { grid-template-columns: 1fr; }
+  nav.emp-nav { position: static; height: auto; flex-direction: row; flex-wrap: wrap; border-right: 0; border-bottom: 1px solid var(--line); }
+  .grid2 { grid-template-columns: 1fr; }
+  #topbar { padding: 10px 14px; flex-wrap: wrap; }
+}
 </style>
 </head>
 <body>
-<div id="app"></div><div id="toasts" role="status" aria-live="polite"></div>
+
+<header id="topbar">
+  <a href="#" class="brand-title" id="logo-link">
+    <span>CVFlow</span>
+    <span class="brand-pill" id="co-tag">Empresas</span>
+  </a>
+
+  <div class="mode-switcher">
+    <button class="mode-btn active" id="btn-mode-empresa">
+      <span>🏢</span> Modo Empresa
+    </button>
+    <button class="mode-btn" id="btn-mode-candidato">
+      <span>👤</span> Portal Candidatos
+    </button>
+    <button class="mode-btn" id="btn-mode-universidad">
+      <span>🎓</span> Universidades
+    </button>
+  </div>
+
+  <div id="topbar-user" class="row" style="gap:8px"></div>
+</header>
+
+<div id="app"></div>
+<div id="veil"></div>
+<aside id="drawer" aria-label="Detalle"></aside>
+<div id="modal"></div>
+<div id="toasts" role="status" aria-live="polite"></div>
+
 <script>
-const S={token:localStorage.getItem('cvflow_t'),me:null,view:'resumen',cands:[],jobs:[],f:{q:'',skill:'',min:0},jobId:null,pdfUrl:null};
-const $=(s,e=document)=>e.querySelector(s);
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const canEdit=()=>['admin','recruiter'].includes(S.me?.role);
-const debounce=(fn,ms=250)=>{let t;return(...a)=>{clearTimeout(t);t=setTimeout(()=>fn(...a),ms)}};
+const S = {
+  mode: localStorage.getItem('cvflow_mode') || 'empresa',
+  token: localStorage.getItem('cvflow_t'),
+  candToken: localStorage.getItem('cvflow_cand_t'),
+  candUser: null,
+  uniToken: localStorage.getItem('cvflow_uni_t'),
+  uni: null,
+  me: null,
+  view: 'resumen',       // en modo empresa: resumen | candidatos | vacantes | estudiantes | equipo
+  candView: 'vacantes',  // en modo candidato: vacantes | coach | postulaciones | perfil
+  candCompanyFilter: '', // filtro de empresa en modo candidato
+  cands: [],
+  jobs: [],
+  f: { q: '', skill: '', min: 0, status: '', jobId: '' },
+  jobId: null,
+  pdfUrl: null,
+  aiStatus: null
+};
 
-function toast(msg,err){const d=document.createElement('div');d.className='toast'+(err?' err':'');d.textContent=msg;$('#toasts').append(d);setTimeout(()=>d.remove(),3500)}
-function brand(c){const r=document.documentElement.style;r.setProperty('--accent',c);const n=parseInt(c.slice(1),16);
- r.setProperty('--on-accent',(0.299*(n>>16)+0.587*(n>>8&255)+0.114*(n&255))>150?'#111':'#fff')}
+const $ = (s, e = document) => e.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const canEdit = () => ['admin', 'recruiter'].includes(S.me?.role);
+const debounce = (fn, ms = 250) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
+const initials = n => (n || '?').split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
 
-async function api(p,o={}){
- const h={...(o.headers||{})};if(S.token)h.Authorization='Bearer '+S.token;
- if(o.json!==undefined){h['Content-Type']='application/json';o.body=JSON.stringify(o.json)}
- const r=await fetch(p,{method:o.method,body:o.body,headers:h});
- if(r.status===401&&S.token&&!p.startsWith('/auth/login')){logout();throw new Error('Tu sesión expiró. Inicia sesión de nuevo.')}
- if(!r.ok){let m='Error '+r.status;try{const j=await r.json();m=typeof j.detail==='string'?j.detail:(j.detail?.[0]?.msg||m)}catch{}throw new Error(m)}
- if(r.status===204)return null;
- return (r.headers.get('content-type')||'').includes('json')?r.json():r.blob()}
-const run=async(fn)=>{try{return await fn()}catch(e){toast(e.message,true)}};
-function logout(){localStorage.removeItem('cvflow_t');S.token=null;S.me=null;closeDrawer();authView()}
+function toast(msg, err) {
+  const d = document.createElement('div');
+  d.className = 'toast' + (err ? ' err' : '');
+  d.textContent = msg;
+  $('#toasts').append(d);
+  setTimeout(() => d.remove(), 3500);
+}
 
-/* ---------- acceso ---------- */
-function authView(mode='login'){
- const reg=mode==='register';
- $('#app').innerHTML=`<div class="auth"><form class="panel" id="af">
-  <h1>CVFlow</h1><p class="muted">Convierte cualquier CV en un perfil claro, comparable y listo para decidir.</p>
-  ${reg?'<label for="co">Nombre de la empresa</label><input id="co" required minlength="2">':''}
-  <label for="em">Correo</label><input id="em" type="email" required autocomplete="username">
-  <label for="pw">Contraseña${reg?' (mínimo 8 caracteres)':''}</label><input id="pw" type="password" required minlength="${reg?8:1}" autocomplete="${reg?'new-password':'current-password'}">
-  <div class="row" style="margin-top:18px"><button class="btn grow">${reg?'Crear empresa':'Entrar'}</button></div>
-  <p class="muted" style="margin:14px 0 0">${reg?'¿Ya tienes cuenta?':'¿Tu empresa aún no está en CVFlow?'} <a href="#" id="sw">${reg?'Entrar':'Crear una empresa'}</a></p></form></div>`;
- $('#sw').onclick=e=>{e.preventDefault();authView(reg?'login':'register')};
- $('#af').onsubmit=e=>{e.preventDefault();run(async()=>{
-  const body=reg?{company:$('#co').value,email:$('#em').value,password:$('#pw').value}:{email:$('#em').value,password:$('#pw').value};
-  const t=await api(reg?'/auth/register':'/auth/login',{method:'POST',json:body});
-  S.token=t.access_token;localStorage.setItem('cvflow_t',S.token);await boot()})}}
+function brand(c) {
+  if (!c) return;
+  const r = document.documentElement.style;
+  r.setProperty('--accent', c);
+  const n = parseInt(c.slice(1), 16);
+  r.setProperty('--on-accent', (0.299 * (n >> 16) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) > 150 ? '#111' : '#fff');
+}
 
-/* ---------- estructura ---------- */
-const NAV=[['resumen','Resumen'],['candidatos','Candidatos'],['vacantes','Vacantes'],['equipo','Marca y equipo']];
-function shell(){
- $('#app').innerHTML=`<div id="shell"><nav><div class="brand">CVFlow</div><div class="co muted">${esc(S.me.company)}</div>
-  ${NAV.map(([k,l])=>`<button class="item ${S.view===k?'on':''}" data-v="${k}">${l}</button>`).join('')}
-  <div class="sp"></div><div class="muted" style="font-size:13px;padding:0 10px">${esc(S.me.email)}<br>Rol: ${esc(S.me.role)}</div>
-  <button class="item" id="out">Cerrar sesión</button></nav><main id="view"></main></div>
-  <div id="veil"></div><aside id="drawer" aria-label="Detalle del candidato"></aside>`;
- document.querySelectorAll('nav .item[data-v]').forEach(b=>b.onclick=()=>go(b.dataset.v));
- $('#out').onclick=logout;$('#veil').onclick=closeDrawer;
- document.onkeydown=e=>{if(e.key==='Escape')closeDrawer()}}
-function go(v){S.view=v;shell();({resumen,candidatos,vacantes,equipo})[v]()}
-async function loadAll(){const[c,j]=await Promise.all([api('/candidates?limit=200'),api('/jobs')]);S.cands=c;S.jobs=j}
-const initials=n=>(n||'?').split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+async function api(p, o = {}) {
+  const h = { ...(o.headers || {}) };
+  if (S.token) h.Authorization = 'Bearer ' + S.token;
+  if (o.json !== undefined) {
+    h['Content-Type'] = 'application/json';
+    o.body = JSON.stringify(o.json);
+  }
+  const r = await fetch(p, { method: o.method || 'GET', body: o.body, headers: h });
+  if (r.status === 401 && S.token && !p.startsWith('/auth/login')) {
+    logout();
+    throw new Error('Tu sesión expiró. Inicia sesión de nuevo.');
+  }
+  if (!r.ok) {
+    let m = 'Error ' + r.status;
+    try {
+      const j = await r.json();
+      m = typeof j.detail === 'string' ? j.detail : (j.detail?.[0]?.msg || m);
+    } catch {}
+    throw new Error(m);
+  }
+  if (r.status === 204) return null;
+  return (r.headers.get('content-type') || '').includes('json') ? r.json() : r.blob();
+}
 
-/* ---------- resumen ---------- */
-function resumen(){const v=$('#view');v.innerHTML='<p class="muted">Cargando…</p>';
- run(async()=>{await loadAll();const c=S.cands;
-  const avg=c.length?(c.reduce((a,x)=>a+x.years_experience,0)/c.length).toFixed(1):0;
-  const freq={};c.forEach(x=>x.skills.forEach(s=>freq[s]=(freq[s]||0)+1));
-  const top=Object.entries(freq).sort((a,b)=>b[1]-a[1]).slice(0,8),max=top[0]?.[1]||1;
-  if(!c.length){v.innerHTML=`<h1>Empieza subiendo CVs</h1><p class="muted">Arrastra PDF, Word o texto y CVFlow los convierte en perfiles estructurados.</p><p><button class="btn" id="g">Subir CVs</button></p>`;$('#g').onclick=()=>go('candidatos');return}
-  v.innerHTML=`<div class="stack"><div><h1>Tienes ${c.length} candidato${c.length>1?'s':''}, ${S.jobs.length} vacante${S.jobs.length===1?'':'s'} y ${avg} años de experiencia promedio.</h1></div>
-  <div class="grid2" style="grid-template-columns:1fr 1fr"><div class="panel"><h3>Habilidades más frecuentes</h3>
-   ${top.map(([s,n])=>`<div class="skillbar"><span>${esc(s)}</span><div class="bar"><i style="width:${n/max*100}%"></i></div><b>${n}</b></div>`).join('')||'<p class="muted">Aún no se detectaron habilidades.</p>'}</div>
-  <div class="panel"><h3>Últimos candidatos</h3>${c.slice(0,6).map(x=>`<div class="item-row" data-id="${x.id}"><div class="avatar">${esc(initials(x.full_name))}</div><div class="grow"><b>${esc(x.full_name||'Sin nombre')}</b><div class="muted">${x.years_experience} años</div></div></div>`).join('')}</div></div></div>`;
-  v.querySelectorAll('[data-id]').forEach(r=>r.onclick=()=>openCand(+r.dataset.id))})}
+async function candApi(p, o = {}) {
+  const h = { ...(o.headers || {}) };
+  if (S.candToken) h.Authorization = 'Bearer ' + S.candToken;
+  if (o.json !== undefined) {
+    h['Content-Type'] = 'application/json';
+    o.body = JSON.stringify(o.json);
+  }
+  const r = await fetch(p, { method: o.method || 'GET', body: o.body, headers: h });
+  if (r.status === 401 && S.candToken && !p.includes('/login') && !p.includes('/register')) {
+    candLogout();
+    throw new Error('Tu sesión de candidato ha expirado. Inicia sesión de nuevo.');
+  }
+  if (!r.ok) {
+    let m = 'Error ' + r.status;
+    try {
+      const j = await r.json();
+      m = typeof j.detail === 'string' ? j.detail : (j.detail?.[0]?.msg || m);
+    } catch {}
+    throw new Error(m);
+  }
+  if (r.status === 204) return null;
+  return (r.headers.get('content-type') || '').includes('json') ? r.json() : r.blob();
+}
 
-/* ---------- candidatos ---------- */
-function candidatos(){const v=$('#view');
- v.innerHTML=`<div class="stack"><h1>Candidatos</h1>
- ${canEdit()?`<div class="panel"><div class="drop" id="dz" tabindex="0" role="button"><b>Arrastra los CVs aquí</b><div class="muted">o haz clic para elegir archivos (PDF, DOCX o TXT, hasta 10 MB)</div></div>
-  <input type="file" id="fi" multiple accept=".pdf,.docx,.txt,.md" hidden>
-  <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="cons" style="width:auto" checked> Los candidatos dieron su consentimiento para el tratamiento de sus datos</label>
-  <div class="queue" id="q"></div></div>`:''}
- <div class="panel"><div class="row"><input class="grow" id="q1" placeholder="Buscar por nombre o texto del CV" value="${esc(S.f.q)}">
-  <label class="row" style="margin:0">Experiencia mínima <input type="range" id="mn" min="0" max="15" value="${S.f.min}" style="width:120px"><b id="mv">${S.f.min}</b> años</label></div>
-  <div id="chips" style="margin:10px 0"></div><div id="list"></div></div></div>`;
- if(canEdit()){const dz=$('#dz'),fi=$('#fi');
-  dz.onclick=()=>fi.click();dz.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fi.click()}};
-  ['dragover','dragenter'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.add('over')}));
-  ['dragleave','drop'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.remove('over')}));
-  dz.addEventListener('drop',e=>upload([...e.dataTransfer.files]));fi.onchange=()=>{upload([...fi.files]);fi.value=''}}
- $('#q1').oninput=debounce(e=>{S.f.q=e.target.value;refresh()});
- $('#mn').oninput=e=>{S.f.min=+e.target.value;$('#mv').textContent=S.f.min;refresh()};
- refresh(true)}
-async function upload(files){const q=$('#q'),cons=$('#cons').checked;
- for(const f of files){const row=document.createElement('div');row.innerHTML=`<span>${esc(f.name)}</span><span class="muted">Procesando…</span>`;q.append(row);
-  const fd=new FormData();fd.append('file',f);
-  try{const r=await fetch('/candidates/upload?consent='+cons,{method:'POST',headers:{Authorization:'Bearer '+S.token},body:fd});
-   const j=await r.json();if(!r.ok)throw new Error(typeof j.detail==='string'?j.detail:'No se pudo leer el archivo');
-   row.lastChild.className='ok';row.lastChild.textContent='Listo: '+(j.full_name||'sin nombre');}
-  catch(e){row.lastChild.className='err';row.lastChild.textContent=e.message}}
- refresh(true)}
-async function refresh(chips){run(async()=>{
- const p=new URLSearchParams({q:S.f.q,min_years:S.f.min,limit:200});if(S.f.skill)p.set('skill',S.f.skill);
- S.cands=await api('/candidates?'+p);
- if(chips){const all=await api('/candidates?limit=200'),fr={};all.forEach(x=>x.skills.forEach(s=>fr[s]=(fr[s]||0)+1));
-  const t=Object.entries(fr).sort((a,b)=>b[1]-a[1]).slice(0,14).map(x=>x[0]);
-  $('#chips').innerHTML=t.length?'<span class="muted">Filtrar por habilidad: </span>'+t.map(s=>`<button class="chip ${S.f.skill===s?'on':''}" data-s="${esc(s)}">${esc(s)}</button>`).join(''):'';
-  document.querySelectorAll('#chips [data-s]').forEach(b=>b.onclick=()=>{S.f.skill=S.f.skill===b.dataset.s?'':b.dataset.s;refresh(true)})}
- $('#list').innerHTML=S.cands.length?S.cands.map(x=>`<div class="item-row" data-id="${x.id}" tabindex="0"><div class="avatar">${esc(initials(x.full_name))}</div>
-  <div class="grow"><b>${esc(x.full_name||'Sin nombre')}</b><div class="muted">${esc(x.email)} ${x.years_experience} años</div>
-  <div>${x.skills.slice(0,6).map(s=>`<span class="chip">${esc(s)}</span>`).join('')}</div></div></div>`).join('')
-  :'<p class="muted">Ningún candidato coincide. Cambia los filtros o sube más CVs.</p>';
- document.querySelectorAll('#list [data-id]').forEach(r=>{r.onclick=()=>openCand(+r.dataset.id);r.onkeydown=e=>{if(e.key==='Enter')openCand(+r.dataset.id)}})})}
+async function uniApi(p, o = {}) {
+  const h = { ...(o.headers || {}) };
+  if (S.uniToken) h.Authorization = 'Bearer ' + S.uniToken;
+  if (o.json !== undefined) {
+    h['Content-Type'] = 'application/json';
+    o.body = JSON.stringify(o.json);
+  }
+  const r = await fetch(p, { method: o.method || 'GET', body: o.body, headers: h });
+  if (r.status === 401 && S.uniToken && !p.includes('/login') && !p.includes('/register')) {
+    uniLogout();
+    throw new Error('Tu sesión de universidad ha expirado. Inicia sesión de nuevo.');
+  }
+  if (!r.ok) {
+    let m = 'Error ' + r.status;
+    try {
+      const j = await r.json();
+      m = typeof j.detail === 'string' ? j.detail : (j.detail?.[0]?.msg || m);
+    } catch {}
+    throw new Error(m);
+  }
+  if (r.status === 204) return null;
+  return (r.headers.get('content-type') || '').includes('json') ? r.json() : r.blob();
+}
 
-/* ---------- panel de candidato ---------- */
-function closeDrawer(){$('#drawer')?.classList.remove('on');$('#veil')?.classList.remove('on');if(S.pdfUrl){URL.revokeObjectURL(S.pdfUrl);S.pdfUrl=null}}
-function openCand(id){run(async()=>{const c=await api('/candidates/'+id);
- $('#drawer').innerHTML=`<div class="row"><div class="avatar">${esc(initials(c.full_name))}</div><div class="grow"><h2>${esc(c.full_name||'Sin nombre')}</h2><div class="muted">${c.years_experience} años de experiencia</div></div><button class="btn ghost" id="x" aria-label="Cerrar">Cerrar</button></div>
- <div class="tabs"><button class="on" data-t="p">Perfil</button><button data-t="c">CV en PDF</button></div><div id="tb"></div>`;
- $('#drawer').classList.add('on');$('#veil').classList.add('on');$('#x').onclick=closeDrawer;
- const tabs=document.querySelectorAll('.tabs button');
- tabs.forEach(b=>b.onclick=()=>{tabs.forEach(t=>t.classList.toggle('on',t===b));b.dataset.t==='p'?profileTab(c):pdfTab(c)});
- profileTab(c)})}
-function profileTab(c){const ro=canEdit()?'':'disabled';
- $('#tb').innerHTML=`<div class="panel"><div class="row"><div class="grow"><label>Nombre</label><input id="e_n" value="${esc(c.full_name)}" ${ro}></div><div class="grow"><label>Correo</label><input id="e_e" value="${esc(c.email)}" ${ro}></div></div>
- <div class="row"><div class="grow"><label>Teléfono</label><input id="e_p" value="${esc(c.phone)}" ${ro}></div><div class="grow"><label>Ciudad o país</label><input id="e_l" value="${esc(c.location)}" ${ro}></div></div>
- <label>Resumen</label><textarea id="e_s" ${ro}>${esc(c.summary)}</textarea>
- <label>Habilidades (separadas por coma)</label><input id="e_k" value="${esc(c.skills.join(', '))}" ${ro}>
- ${c.experience.length?`<label>Experiencia detectada</label><ul>${c.experience.map(x=>`<li>${esc(x.detail||[x.title,x.company,x.start&&x.start+'-'+(x.end||'')].filter(Boolean).join(' en '))}</li>`).join('')}</ul>`:''}
- ${c.education.length?`<label>Educación detectada</label><ul>${c.education.map(x=>`<li>${esc(x.detail||[x.degree,x.institution,x.year].filter(Boolean).join(', '))}</li>`).join('')}</ul>`:''}
- <div class="row" style="margin-top:16px">${canEdit()?'<button class="btn" id="sv">Guardar cambios</button>':''}${S.me.role==='admin'?'<button class="btn danger" id="dl">Eliminar candidato</button>':''}</div></div>`;
- $('#sv')&&($('#sv').onclick=()=>run(async()=>{await api('/candidates/'+c.id,{method:'PATCH',json:{full_name:$('#e_n').value,email:$('#e_e').value,phone:$('#e_p').value,location:$('#e_l').value,summary:$('#e_s').value,skills:$('#e_k').value.split(',').map(s=>s.trim()).filter(Boolean)}});toast('Cambios guardados');if(S.view==='candidatos')refresh(true)}));
- $('#dl')&&($('#dl').onclick=()=>{if(confirm('Se borrarán el perfil y el archivo original. Esta acción no se puede deshacer.'))run(async()=>{await api('/candidates/'+c.id,{method:'DELETE'});toast('Candidato eliminado');closeDrawer();go(S.view)})})}
-function pdfTab(c){
- $('#tb').innerHTML=`<div class="row" style="margin-bottom:10px"><select id="pl" style="width:auto"><option value="es">Español</option><option value="en">English</option></select>
- <label class="row" style="margin:0;color:var(--ink)"><input type="checkbox" id="pa" style="width:auto"> Ocultar datos personales</label><a class="btn ghost" id="dw" style="margin-left:auto;text-decoration:none">Descargar PDF</a></div><iframe id="fr" title="Vista previa del CV"></iframe>`;
- $('#pl').value=S.me.default_language||'es';
- const load=()=>run(async()=>{const b=await api(`/candidates/${c.id}/cv.pdf?lang=${$('#pl').value}&anonymize=${$('#pa').checked}`);
-  if(S.pdfUrl)URL.revokeObjectURL(S.pdfUrl);S.pdfUrl=URL.createObjectURL(b);$('#fr').src=S.pdfUrl;$('#dw').href=S.pdfUrl;$('#dw').download=`cv_${c.id}.pdf`});
- $('#pl').onchange=load;$('#pa').onchange=load;load()}
+const run = async fn => {
+  try { return await fn(); } catch (e) { toast(e.message, true); }
+};
 
-/* ---------- vacantes ---------- */
-function vacantes(){const v=$('#view');
- v.innerHTML=`<div class="stack"><h1>Vacantes</h1><div class="grid2"><div class="stack">
- ${canEdit()?`<form class="panel" id="jf"><h3>Nueva vacante</h3><label>Cargo</label><input id="jt" required>
-  <label>Descripción</label><textarea id="jd" required></textarea><label>Habilidades requeridas (separadas por coma)</label><input id="js" placeholder="python, sql, liderazgo">
-  <label>Años mínimos de experiencia</label><input id="jm" type="number" min="0" step="0.5" value="0"><p><button class="btn">Crear vacante</button></p></form>`:''}
- <div class="panel"><h3>Vacantes abiertas</h3><div id="jl"></div></div></div><div class="panel" id="rk"><p class="muted">Elige una vacante para ver el ranking de candidatos y por qué quedó cada uno en su lugar.</p></div></div></div>`;
- $('#jf')&&($('#jf').onsubmit=e=>{e.preventDefault();run(async()=>{const j=await api('/jobs',{method:'POST',json:{title:$('#jt').value,description:$('#jd').value,required_skills:$('#js').value.split(',').map(s=>s.trim().toLowerCase()).filter(Boolean),min_years:+$('#jm').value||0}});toast('Vacante creada');S.jobId=j.id;vacantes()})});
- run(async()=>{S.jobs=await api('/jobs');$('#jl').innerHTML=S.jobs.length?S.jobs.map(j=>`<div class="item-row" data-j="${j.id}"><div class="grow"><b>${esc(j.title)}</b><div class="muted">${j.required_skills.length} habilidades, mínimo ${j.min_years} años</div></div></div>`).join(''):'<p class="muted">Crea tu primera vacante para rankear candidatos.</p>';
-  document.querySelectorAll('[data-j]').forEach(r=>r.onclick=()=>ranking(+r.dataset.j));if(S.jobId)ranking(S.jobId)})}
-function ranking(id){S.jobId=id;const box=$('#rk'),job=S.jobs.find(j=>j.id===id);box.innerHTML='<p class="muted">Calculando ranking…</p>';
- run(async()=>{const r=await api(`/jobs/${id}/ranking`);
-  box.innerHTML=`<h2>${esc(job.title)}</h2><p class="muted">La puntuación sugiere un orden de revisión. La decisión final es de tu equipo.</p>`+(r.length?r.map((x,i)=>`<div class="item-row" data-id="${x.candidate_id}" style="align-items:flex-start"><span class="rank">#${i+1}</span>
-   <div class="grow"><b>${esc(x.full_name||'Sin nombre')}</b><div class="bar" style="margin:6px 0"><i style="width:${x.score}%"></i></div>
-   <div>${x.matched_skills.map(s=>`<span class="chip ok">${esc(s)}</span>`).join('')}${x.missing_skills.map(s=>`<span class="chip miss">falta ${esc(s)}</span>`).join('')}</div>
-   <div class="muted" style="font-size:13px">${esc(x.explanation)}</div></div><div class="score accent-t">${x.score}</div></div>`).join(''):'<p class="muted">Aún no hay candidatos para comparar. Sube CVs en la sección Candidatos.</p>');
-  box.querySelectorAll('[data-id]').forEach(r=>r.onclick=()=>openCand(+r.dataset.id))})}
+function switchMode(m) {
+  S.mode = m;
+  localStorage.setItem('cvflow_mode', m);
+  $('#btn-mode-empresa')?.classList.toggle('active', m === 'empresa');
+  $('#btn-mode-candidato')?.classList.toggle('active', m === 'candidato');
+  $('#btn-mode-universidad')?.classList.toggle('active', m === 'universidad');
+  $('#co-tag').textContent = m === 'empresa' ? (S.me?.company || 'Empresas') : (m === 'universidad' ? (S.uni?.name || 'Universidades') : 'Candidatos');
+  closeDrawer();
+  closeModal();
+  boot();
+}
 
-/* ---------- marca y equipo ---------- */
-function equipo(){const v=$('#view'),adm=S.me.role==='admin';
- v.innerHTML=`<div class="stack"><h1>Marca y equipo</h1><div class="grid2" style="grid-template-columns:1fr 1fr">
- <div class="panel"><h3>Marca en los CVs en PDF</h3><p class="muted">El color se aplica a esta interfaz mientras lo eliges y a todos los PDF que exportes.</p>
-  <label>Color de la empresa</label><input type="color" id="bc" value="${S.me.brand_color}" ${adm?'':'disabled'} style="height:44px;padding:4px">
-  <label>Idioma por defecto del CV</label><select id="bl" ${adm?'':'disabled'}><option value="es">Español</option><option value="en">English</option></select>
-  ${adm?'<p><button class="btn" id="bs">Guardar marca</button></p>':'<p class="muted">Solo un administrador puede cambiar la marca.</p>'}</div>
- ${adm?`<form class="panel" id="uf"><h3>Invitar a una persona</h3><label>Correo</label><input id="ue" type="email" required><label>Contraseña temporal</label><input id="up" type="password" minlength="8" required>
-  <label>Rol</label><select id="ur"><option value="recruiter">Reclutador: sube y edita</option><option value="viewer">Visor: solo consulta</option><option value="admin">Administrador</option></select><p><button class="btn">Crear usuario</button></p></form>`:''}</div></div>`;
- $('#bl').value=S.me.default_language;
- $('#bc').oninput=e=>brand(e.target.value);
- $('#bs')&&($('#bs').onclick=()=>run(async()=>{await api('/auth/branding',{method:'PUT',json:{brand_color:$('#bc').value,default_language:$('#bl').value}});S.me.brand_color=$('#bc').value;S.me.default_language=$('#bl').value;toast('Marca guardada')}));
- $('#uf')&&($('#uf').onsubmit=e=>{e.preventDefault();run(async()=>{await api('/auth/users',{method:'POST',json:{email:$('#ue').value,password:$('#up').value,role:$('#ur').value}});toast('Usuario creado');e.target.reset()})})}
+$('#btn-mode-empresa').onclick = () => switchMode('empresa');
+$('#btn-mode-candidato').onclick = () => switchMode('candidato');
+$('#btn-mode-universidad').onclick = () => switchMode('universidad');
+$('#logo-link').onclick = e => {
+  e.preventDefault();
+  if (S.mode === 'empresa') go('resumen');
+  else if (S.mode === 'universidad') renderPortalUniversidades();
+  else renderPortalCandidatos();
+};
 
-async function boot(){
- if(!S.token)return authView();
- try{S.me=await api('/auth/me');brand(S.me.brand_color);go('resumen')}catch{logout()}}
+function logout() {
+  localStorage.removeItem('cvflow_t');
+  S.token = null;
+  S.me = null;
+  closeDrawer();
+  closeModal();
+  authView();
+}
+
+function candLogout() {
+  localStorage.removeItem('cvflow_cand_t');
+  S.candToken = null;
+  S.candUser = null;
+  toast('Sesión de candidato cerrada');
+  renderPortalCandidatos();
+}
+
+function uniLogout() {
+  localStorage.removeItem('cvflow_uni_t');
+  S.uniToken = null;
+  S.uni = null;
+  toast('Sesión de universidad cerrada');
+  renderPortalUniversidades();
+}
+
+function closeModal() {
+  $('#modal').classList.remove('on');
+  $('#veil').classList.remove('on');
+}
+function openModal(html) {
+  $('#modal').innerHTML = html;
+  $('#modal').classList.add('on');
+  $('#veil').classList.add('on');
+  $('#veil').onclick = closeModal;
+}
+
+function openCandidateLoginModal() {
+  openModal(`
+    <h3>Acceso Candidatos</h3>
+    <p class="muted">Inicia sesión para gestionar tus postulaciones y aplicar en 1 clic con tu CV guardado.</p>
+    <form id="cand-login-form" class="stack" style="margin-top:16px">
+      <label>Correo electrónico</label>
+      <input id="clf-email" type="email" required autocomplete="username" placeholder="tu@correo.com">
+      <label>Contraseña</label>
+      <input id="clf-pass" type="password" required autocomplete="current-password" placeholder="Tu contraseña">
+      <div style="margin-top:18px">
+        <button class="btn" style="width:100%" id="clf-btn">Ingresar al Portal</button>
+      </div>
+      <div class="row" style="margin-top:14px;justify-content:space-between">
+        <a href="#" id="clf-to-reg" class="muted" style="font-size:13px">¿No tienes cuenta? Regístrate</a>
+        <a href="#" id="clf-demo" class="muted" style="font-size:13px">Demo Candidato</a>
+      </div>
+    </form>
+  `);
+
+  $('#clf-to-reg').onclick = e => { e.preventDefault(); openCandidateRegisterModal(); };
+  $('#clf-demo').onclick = e => {
+    e.preventDefault();
+    $('#clf-email').value = 'candidato@ejemplo.com';
+    $('#clf-pass').value = 'candidato123';
+  };
+  $('#cand-login-form').onsubmit = e => {
+    e.preventDefault();
+    run(async () => {
+      $('#clf-btn').textContent = 'Iniciando…';
+      $('#clf-btn').disabled = true;
+      const resp = await candApi('/candidate-auth/login', {
+        method: 'POST',
+        json: { email: $('#clf-email').value, password: $('#clf-pass').value }
+      });
+      S.candToken = resp.access_token;
+      localStorage.setItem('cvflow_cand_t', S.candToken);
+      S.candUser = await candApi('/candidate-auth/me');
+      closeModal();
+      toast('¡Bienvenido(a), ' + S.candUser.full_name + '!');
+      renderPortalCandidatos();
+    });
+  };
+}
+
+function openCandidateRegisterModal() {
+  openModal(`
+    <h3>Registro de Candidato</h3>
+    <p class="muted">Crea tu cuenta gratis para recibir notificaciones por correo y postularte a las mejores vacantes.</p>
+    <form id="cand-reg-form" class="stack" style="margin-top:16px">
+      <label>Nombre completo</label>
+      <input id="crf-name" required placeholder="Ej. Valentina Gómez">
+      <label>Correo electrónico (recibirás confirmación)</label>
+      <input id="crf-email" type="email" required autocomplete="username" placeholder="valentina@correo.com">
+      <label>Contraseña (mínimo 6 caracteres)</label>
+      <input id="crf-pass" type="password" required minlength="6" autocomplete="new-password" placeholder="******">
+      <div class="grid2" style="gap:10px">
+        <div>
+          <label>Teléfono (opcional)</label>
+          <input id="crf-phone" placeholder="+57 310 987 6543">
+        </div>
+        <div>
+          <label>Ciudad / País (opcional)</label>
+          <input id="crf-loc" placeholder="Bogotá, Colombia">
+        </div>
+      </div>
+      <div style="margin-top:18px">
+        <button class="btn" style="width:100%" id="crf-btn">Crear mi Cuenta de Candidato</button>
+      </div>
+      <p style="text-align:center;margin:12px 0 0">
+        <a href="#" id="crf-to-login" class="muted" style="font-size:13px">¿Ya tienes cuenta? Iniciar Sesión</a>
+      </p>
+    </form>
+  `);
+
+  $('#crf-to-login').onclick = e => { e.preventDefault(); openCandidateLoginModal(); };
+  $('#cand-reg-form').onsubmit = e => {
+    e.preventDefault();
+    run(async () => {
+      $('#crf-btn').textContent = 'Registrando…';
+      $('#crf-btn').disabled = true;
+      const resp = await candApi('/candidate-auth/register', {
+        method: 'POST',
+        json: {
+          full_name: $('#crf-name').value,
+          email: $('#crf-email').value,
+          password: $('#crf-pass').value,
+          phone: $('#crf-phone').value,
+          location: $('#crf-loc').value
+        }
+      });
+      S.candToken = resp.access_token;
+      localStorage.setItem('cvflow_cand_t', S.candToken);
+      S.candUser = await candApi('/candidate-auth/me');
+      closeModal();
+      toast('¡Cuenta creada con éxito! Te enviamos un correo de confirmación.');
+      renderPortalCandidatos();
+    });
+  };
+}
+
+/* ==========================================================
+   PORTAL DE EMPRESAS (HR & GESTIÓN)
+========================================================== */
+function authView(mode = 'login') {
+  const reg = mode === 'register';
+  $('#topbar-user').innerHTML = '';
+  $('#app').innerHTML = `
+    <div style="min-height:80vh;display:grid;place-items:center;padding:20px">
+      <form class="panel" id="af" style="width:min(440px,100%)">
+        <h1>${reg ? 'Crear empresa' : 'Acceso Empresas'}</h1>
+        <p class="muted">${reg ? 'Crea tu espacio de trabajo y empieza a evaluar talento con IA.' : 'Ingresa a tu panel de selección y automatización.'}</p>
+        ${reg ? '<label for="co">Nombre de la empresa</label><input id="co" required minlength="2" placeholder="Ej. Acme Corp">' : ''}
+        <label for="em">Correo corporativo</label>
+        <input id="em" type="email" required autocomplete="username" placeholder="tu@empresa.com">
+        <label for="pw">Contraseña${reg ? ' (mínimo 8 caracteres)' : ''}</label>
+        <input id="pw" type="password" required minlength="${reg ? 8 : 1}" autocomplete="${reg ? 'new-password' : 'current-password'}">
+        <div style="margin-top:20px">
+          <button class="btn" style="width:100%">${reg ? 'Registrar empresa' : 'Ingresar al panel'}</button>
+        </div>
+        <div class="row" style="margin-top:14px;justify-content:space-between">
+          <a href="#" id="sw" class="muted" style="font-size:13px">${reg ? '¿Ya tienes cuenta? Entrar' : '¿Nueva empresa? Registrarse'}</a>
+          <a href="#" id="demo-btn" class="muted" style="font-size:13px">Demo TechTalent</a>
+        </div>
+
+        ${!reg ? `
+          <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--line)">
+            <div class="muted" style="font-size:12px;margin-bottom:8px;font-weight:600">Acceso rápido a empresas reales con vacantes activas:</div>
+            <div class="row" style="gap:6px;flex-wrap:wrap">
+              <button type="button" class="btn ghost sm" data-co-login="talento@bancolombia.com.co">🟡 Bancolombia</button>
+              <button type="button" class="btn ghost sm" data-co-login="talent@mercadolibre.com">🟡 Mercado Libre</button>
+              <button type="button" class="btn ghost sm" data-co-login="talent@rappi.com">🟠 Rappi</button>
+              <button type="button" class="btn ghost sm" data-co-login="talent@nubank.com">🟣 Nubank</button>
+              <button type="button" class="btn ghost sm" data-co-login="talent@globant.com">🟢 Globant</button>
+              <button type="button" class="btn ghost sm" data-co-login="jobs@platzi.com">🟢 Platzi</button>
+              <button type="button" class="btn ghost sm" data-co-login="recruiting@ibm.com">🔵 IBM</button>
+              <button type="button" class="btn ghost sm" data-co-login="talento.digital@ecopetrol.com.co">🟢 Ecopetrol</button>
+            </div>
+          </div>
+        ` : ''}
+      </form>
+    </div>`;
+
+  $('#sw').onclick = e => { e.preventDefault(); authView(reg ? 'login' : 'register'); };
+  $('#demo-btn').onclick = e => {
+    e.preventDefault();
+    $('#em').value = 'Alejandrobelno964@gmail.com';
+    $('#pw').value = 'Password123!';
+    toast('Credenciales cargadas. Iniciando sesión…');
+    $('#af').requestSubmit();
+  };
+
+  document.querySelectorAll('[data-co-login]').forEach(btn => {
+    btn.onclick = () => {
+      $('#em').value = btn.dataset.coLogin;
+      $('#pw').value = 'Password123!';
+      toast(`Cargando sesión de ${btn.textContent.trim()}…`);
+      $('#af').requestSubmit();
+    };
+  });
+
+  $('#af').onsubmit = e => {
+    e.preventDefault();
+    run(async () => {
+      const body = reg
+        ? { company: $('#co').value, email: $('#em').value, password: $('#pw').value }
+        : { email: $('#em').value, password: $('#pw').value };
+      const t = await api(reg ? '/auth/register' : '/auth/login', { method: 'POST', json: body });
+      S.token = t.access_token;
+      localStorage.setItem('cvflow_t', S.token);
+      await boot();
+    });
+  };
+}
+
+const NAV_EMP = [
+  ['resumen', '📊 Resumen & KPIs'],
+  ['candidatos', '👥 Candidatos & Pipeline'],
+  ['vacantes', '💼 Vacantes & Match'],
+  ['estudiantes', '🎓 Semillero Universitario'],
+  ['equipo', '⚙️ Marca, Equipo & IA']
+];
+
+function shellEmpresa() {
+  $('#topbar-user').innerHTML = `
+    <div class="row" style="gap:6px">
+      <span class="muted" style="font-size:13px">${esc(S.me.email)}</span>
+      <span class="badge" style="background:var(--accent-soft);color:var(--accent)">${esc(S.me.role)}</span>
+    </div>
+    <button class="btn ghost sm" id="top-logout">Salir</button>
+  `;
+  $('#top-logout').onclick = logout;
+
+  $('#app').innerHTML = `
+    <div id="shell-empresa">
+      <nav class="emp-nav">
+        <div class="co-title">${esc(S.me.company)}</div>
+        <div class="co-sub">Portal de Selección</div>
+        ${NAV_EMP.map(([k, l]) => `<button class="nav-item ${S.view === k ? 'on' : ''}" data-v="${k}">${l}</button>`).join('')}
+        <div class="sp"></div>
+        <div style="font-size:12px;color:var(--mute);padding:10px 8px;border-top:1px solid var(--line)">
+          IA: <span id="nav-ai-status">Verificando...</span>
+        </div>
+      </nav>
+      <main class="main-content" id="view"></main>
+    </div>`;
+
+  document.querySelectorAll('nav.emp-nav .nav-item[data-v]').forEach(b => b.onclick = () => go(b.dataset.v));
+  updateNavAiStatus();
+}
+
+async function updateNavAiStatus() {
+  try {
+    S.aiStatus = await api('/ai/status');
+    const el = $('#nav-ai-status');
+    if (el) el.innerHTML = `<b style="color:${S.aiStatus.is_live ? 'var(--ok)' : 'var(--warn)'}">${S.aiStatus.active_provider.toUpperCase()}</b>`;
+  } catch {}
+}
+
+function go(v) {
+  S.view = v;
+  shellEmpresa();
+  ({ resumen, candidatos, vacantes, estudiantes, equipo })[v]();
+}
+
+async function loadAllEmpresa() {
+  const [c, j] = await Promise.all([api('/candidates?limit=200'), api('/jobs')]);
+  S.cands = c;
+  S.jobs = j;
+}
+
+/* ---------------- 1. Resumen & KPIs ---------------- */
+function resumen() {
+  const v = $('#view');
+  v.innerHTML = '<p class="muted">Cargando métricas de la empresa…</p>';
+  run(async () => {
+    await loadAllEmpresa();
+    const c = S.cands;
+    const avg = c.length ? (c.reduce((a, x) => a + (x.years_experience || 0), 0) / c.length).toFixed(1) : 0;
+    const freq = {};
+    c.forEach(x => (x.skills || []).forEach(s => freq[s] = (freq[s] || 0) + 1));
+    const top = Object.entries(freq).sort((a, b) => b[1] - a[1]).slice(0, 7), max = top[0]?.[1] || 1;
+
+    const pipeline = { nuevo: 0, revisado: 0, entrevista: 0, seleccionado: 0 };
+    c.forEach(x => { const st = x.status || 'nuevo'; if (pipeline[st] !== undefined) pipeline[st]++; });
+
+    v.innerHTML = `
+      <div class="stack">
+        <div class="row" style="justify-content:space-between">
+          <div>
+            <h1>Dashboard de Selección</h1>
+            <p class="muted">Monitorea candidatos, vacantes y recomendaciones de Inteligencia Artificial para ${esc(S.me.company)}.</p>
+          </div>
+          <button class="btn ai-btn" id="btn-quick-job">✨ Nueva Vacante con IA</button>
+        </div>
+
+        <div class="grid4">
+          <div class="kpi-card">
+            <span class="kpi-label">Candidatos Totales</span>
+            <span class="kpi-val">${c.length}</span>
+            <span class="muted" style="font-size:12px">En la base de datos</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Vacantes Activas</span>
+            <span class="kpi-val">${S.jobs.length}</span>
+            <span class="muted" style="font-size:12px">Puestos abiertos</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Exp. Promedio</span>
+            <span class="kpi-val">${avg} <span style="font-size:18px">años</span></span>
+            <span class="muted" style="font-size:12px">Perfil general</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">En Entrevistas</span>
+            <span class="kpi-val" style="color:#7C3AED">${pipeline.entrevista}</span>
+            <span class="muted" style="font-size:12px">Fase avanzada</span>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>Embudo de Candidatos (Pipeline)</h3>
+          <div class="row" style="margin-top:14px;gap:12px">
+            <div class="grow" style="background:var(--info-soft);padding:14px;border-radius:8px;border-left:4px solid var(--info);cursor:pointer" id="kpi-filter-nuevo">
+              <div class="kpi-label" style="color:var(--info)">Nuevos / Postulados</div>
+              <div style="font-size:24px;font-weight:700">${pipeline.nuevo}</div>
+            </div>
+            <div class="grow" style="background:var(--warn-soft);padding:14px;border-radius:8px;border-left:4px solid var(--warn);cursor:pointer" id="kpi-filter-revisado">
+              <div class="kpi-label" style="color:var(--warn)">En Revisión</div>
+              <div style="font-size:24px;font-weight:700">${pipeline.revisado}</div>
+            </div>
+            <div class="grow" style="background:rgba(124,58,237,0.08);padding:14px;border-radius:8px;border-left:4px solid #7C3AED;cursor:pointer" id="kpi-filter-entrevista">
+              <div class="kpi-label" style="color:#7C3AED">En Entrevista</div>
+              <div style="font-size:24px;font-weight:700">${pipeline.entrevista}</div>
+            </div>
+            <div class="grow" style="background:var(--ok-soft);padding:14px;border-radius:8px;border-left:4px solid var(--ok);cursor:pointer" id="kpi-filter-seleccionado">
+              <div class="kpi-label" style="color:var(--ok)">Seleccionados</div>
+              <div style="font-size:24px;font-weight:700">${pipeline.seleccionado}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid2">
+          <div class="panel">
+            <h3>Habilidades más frecuentes en candidatos</h3>
+            <p class="muted" style="font-size:13px;margin:4px 0 14px">Detectadas automáticamente por el extractor de CVs.</p>
+            ${top.length ? top.map(([s, n]) => `
+              <div style="display:grid;grid-template-columns:130px 1fr 30px;gap:10px;align-items:center;margin:8px 0;font-size:13px">
+                <span>${esc(s)}</span>
+                <div class="bar"><i style="width:${(n/max*100)}%"></i></div>
+                <b style="text-align:right">${n}</b>
+              </div>
+            `).join('') : '<p class="muted">Aún no hay habilidades registradas.</p>'}
+          </div>
+
+          <div class="panel">
+            <h3>Candidatos Recientes</h3>
+            <div style="margin-top:14px">
+              ${c.slice(0, 5).map(x => `
+                <div class="item-row" data-id="${x.id}">
+                  <div class="avatar">${esc(initials(x.full_name))}</div>
+                  <div class="grow">
+                    <b>${esc(x.full_name || 'Sin nombre')}</b>
+                    <div class="muted" style="font-size:12px">${esc(x.email)} · ${x.years_experience} años</div>
+                  </div>
+                  <span class="badge ${x.status || 'nuevo'}">${esc(x.status || 'nuevo')}</span>
+                </div>
+              `).join('') || '<p class="muted">No hay candidatos aún. Sube algunos CVs.</p>'}
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    $('#btn-quick-job').onclick = () => { go('vacantes'); setTimeout(openAIGeneratorModal, 100); };
+    $('#kpi-filter-nuevo').onclick = () => { S.f.status = 'nuevo'; go('candidatos'); };
+    $('#kpi-filter-revisado').onclick = () => { S.f.status = 'revisado'; go('candidatos'); };
+    $('#kpi-filter-entrevista').onclick = () => { S.f.status = 'entrevista'; go('candidatos'); };
+    $('#kpi-filter-seleccionado').onclick = () => { S.f.status = 'seleccionado'; go('candidatos'); };
+    v.querySelectorAll('[data-id]').forEach(r => r.onclick = () => openCand(+r.dataset.id));
+  });
+}
+
+/* ---------------- 2. Candidatos & Pipeline ---------------- */
+function candidatos() {
+  const v = $('#view');
+  v.innerHTML = `
+    <div class="stack">
+      <div class="row" style="justify-content:space-between">
+        <div>
+          <h1>Banco de Candidatos</h1>
+          <p class="muted">Gestiona perfiles, revisa análisis de IA, preguntas de entrevista y exporta CVs.</p>
+        </div>
+      </div>
+
+      ${canEdit() ? `
+        <div class="panel">
+          <div class="drop" id="dz" tabindex="0">
+            <b style="font-size:16px">Arrastra los CVs aquí</b>
+            <div class="muted" style="margin-top:4px">Archivos PDF, DOCX o TXT (hasta 10 MB). La IA extraerá los perfiles al instante.</div>
+          </div>
+          <input type="file" id="fi" multiple accept=".pdf,.docx,.txt" hidden>
+          <label style="display:flex;gap:8px;align-items:center;margin-top:10px;cursor:pointer">
+            <input type="checkbox" id="cons" style="width:auto" checked>
+            <span>Los candidatos otorgaron consentimiento para el tratamiento de sus datos personales.</span>
+          </label>
+          <div class="queue" id="q" style="margin-top:10px"></div>
+        </div>
+      ` : ''}
+
+      <div class="panel">
+        <div class="row">
+          <input class="grow" id="q-search" placeholder="Buscar por nombre, correo o habilidades..." value="${esc(S.f.q)}">
+          <select id="f-status" style="width:160px">
+            <option value="" ${!S.f.status ? 'selected' : ''}>Todos los estados</option>
+            <option value="nuevo" ${S.f.status === 'nuevo' ? 'selected' : ''}>Nuevos</option>
+            <option value="revisado" ${S.f.status === 'revisado' ? 'selected' : ''}>En revisión</option>
+            <option value="entrevista" ${S.f.status === 'entrevista' ? 'selected' : ''}>En entrevista</option>
+            <option value="seleccionado" ${S.f.status === 'seleccionado' ? 'selected' : ''}>Seleccionados</option>
+            <option value="descartado" ${S.f.status === 'descartado' ? 'selected' : ''}>Descartados</option>
+          </select>
+          <select id="f-job" style="width:180px">
+            <option value="">Todas las vacantes</option>
+          </select>
+          <label class="row" style="margin:0">
+            <span class="muted">Exp:</span>
+            <input type="range" id="f-min" min="0" max="15" value="${S.f.min}" style="width:90px">
+            <b id="f-min-val">${S.f.min}</b>a
+          </label>
+        </div>
+        <div id="filter-chips" style="margin:12px 0 6px"></div>
+        <div id="cands-list" style="margin-top:14px"></div>
+      </div>
+    </div>
+  `;
+
+  run(async () => {
+    S.jobs = await api('/jobs');
+    const jobSel = $('#f-job');
+    S.jobs.forEach(j => {
+      const opt = document.createElement('option');
+      opt.value = j.id;
+      opt.textContent = j.title;
+      if (S.f.jobId == j.id) opt.selected = true;
+      jobSel.append(opt);
+    });
+    jobSel.onchange = e => { S.f.jobId = e.target.value; refreshCands(); };
+  });
+
+  if (canEdit()) {
+    const dz = $('#dz'), fi = $('#fi');
+    dz.onclick = () => fi.click();
+    ['dragover', 'dragenter'].forEach(t => dz.addEventListener(t, e => { e.preventDefault(); dz.classList.add('over'); }));
+    ['dragleave', 'drop'].forEach(t => dz.addEventListener(t, e => { e.preventDefault(); dz.classList.remove('over'); }));
+    dz.addEventListener('drop', e => upload([...e.dataTransfer.files]));
+    fi.onchange = () => { upload([...fi.files]); fi.value = ''; };
+  }
+
+  $('#q-search').oninput = debounce(e => { S.f.q = e.target.value; refreshCands(); });
+  $('#f-status').onchange = e => { S.f.status = e.target.value; refreshCands(); };
+  $('#f-min').oninput = e => { S.f.min = +e.target.value; $('#f-min-val').textContent = S.f.min; refreshCands(); };
+  refreshCands(true);
+}
+
+async function upload(files) {
+  const q = $('#q'), cons = $('#cons').checked;
+  for (const f of files) {
+    const row = document.createElement('div');
+    row.innerHTML = `<span>${esc(f.name)}</span><span class="muted">Procesando y extrayendo con IA…</span>`;
+    q.append(row);
+    const fd = new FormData();
+    fd.append('file', f);
+    try {
+      const r = await fetch('/candidates/upload?consent=' + cons, {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + S.token },
+        body: fd
+      });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.detail || 'Error procesando');
+      row.lastChild.className = 'ok';
+      row.lastChild.textContent = 'Listo: ' + (j.full_name || 'Sin nombre');
+    } catch (e) {
+      row.lastChild.className = 'err';
+      row.lastChild.textContent = e.message;
+    }
+  }
+  refreshCands(true);
+}
+
+async function refreshCands(updateChips = false) {
+  run(async () => {
+    const p = new URLSearchParams({ q: S.f.q, min_years: S.f.min, limit: 200 });
+    if (S.f.skill) p.set('skill', S.f.skill);
+    if (S.f.status) p.set('status', S.f.status);
+    if (S.f.jobId) p.set('job_id', S.f.jobId);
+    S.cands = await api('/candidates?' + p);
+
+    if (updateChips) {
+      const all = await api('/candidates?limit=200'), fr = {};
+      all.forEach(x => (x.skills || []).forEach(s => fr[s] = (fr[s] || 0) + 1));
+      const t = Object.entries(fr).sort((a, b) => b[1] - a[1]).slice(0, 12).map(x => x[0]);
+      $('#filter-chips').innerHTML = t.length ? `
+        <span class="muted" style="font-size:13px">Habilidad: </span>
+        ${t.map(s => `<button class="chip ${S.f.skill === s ? 'on' : ''}" data-s="${esc(s)}">${esc(s)}</button>`).join('')}
+      ` : '';
+      document.querySelectorAll('#filter-chips [data-s]').forEach(b => {
+        b.onclick = () => { S.f.skill = S.f.skill === b.dataset.s ? '' : b.dataset.s; refreshCands(true); };
+      });
+    }
+
+    const box = $('#cands-list');
+    box.innerHTML = S.cands.length ? S.cands.map(x => `
+      <div class="item-row" data-id="${x.id}">
+        <div class="avatar">${esc(initials(x.full_name))}</div>
+        <div class="grow">
+          <div class="row" style="gap:8px">
+            <b>${esc(x.full_name || 'Sin nombre')}</b>
+            <span class="badge ${x.status || 'nuevo'}">${esc(x.status || 'nuevo')}</span>
+          </div>
+          <div class="muted" style="font-size:13px;margin:2px 0 6px">${esc(x.email)} · ${x.years_experience} años de exp</div>
+          <div>${(x.skills || []).slice(0, 6).map(s => `<span class="chip">${esc(s)}</span>`).join('')}</div>
+        </div>
+      </div>
+    `).join('') : '<p class="muted">No hay candidatos que coincidan con la búsqueda.</p>';
+
+    box.querySelectorAll('[data-id]').forEach(r => r.onclick = () => openCand(+r.dataset.id));
+  });
+}
+
+/* ---------------- Drawer de Candidato ---------------- */
+function closeDrawer() {
+  $('#drawer')?.classList.remove('on');
+  $('#veil')?.classList.remove('on');
+  if (S.pdfUrl) { URL.revokeObjectURL(S.pdfUrl); S.pdfUrl = null; }
+}
+
+function openCand(id) {
+  run(async () => {
+    const c = await api('/candidates/' + id);
+    $('#drawer').innerHTML = `
+      <div class="row" style="justify-content:space-between;margin-bottom:12px">
+        <div class="row">
+          <div class="avatar">${esc(initials(c.full_name))}</div>
+          <div>
+            <h2 style="font-size:20px">${esc(c.full_name || 'Sin nombre')}</h2>
+            <div class="muted" style="font-size:13px">${c.years_experience} años de experiencia</div>
+          </div>
+        </div>
+        <button class="btn ghost sm" id="drawer-close">✕ Cerrar</button>
+      </div>
+
+      <div class="drawer-tabs">
+        <button class="on" data-t="perfil">Perfil</button>
+        <button data-t="ai">✨ Análisis IA & Entrevista</button>
+        <button data-t="pdf">CV en PDF</button>
+      </div>
+      <div id="drawer-body"></div>
+    `;
+
+    $('#drawer').classList.add('on');
+    $('#veil').classList.add('on');
+    $('#drawer-close').onclick = closeDrawer;
+    $('#veil').onclick = closeDrawer;
+
+    const tabs = document.querySelectorAll('.drawer-tabs button');
+    tabs.forEach(b => {
+      b.onclick = () => {
+        tabs.forEach(t => t.classList.toggle('on', t === b));
+        if (b.dataset.t === 'perfil') tabPerfil(c);
+        else if (b.dataset.t === 'ai') tabAI(c);
+        else tabPDF(c);
+      };
+    });
+    tabPerfil(c);
+  });
+}
+
+function tabPerfil(c) {
+  const ro = canEdit() ? '' : 'disabled';
+  $('#drawer-body').innerHTML = `
+    <div class="panel stack">
+      <div class="row">
+        <div class="grow">
+          <label>Fase en el proceso</label>
+          <select id="e_st" ${ro}>
+            <option value="nuevo" ${c.status === 'nuevo' ? 'selected' : ''}>Nuevo</option>
+            <option value="revisado" ${c.status === 'revisado' ? 'selected' : ''}>En revisión</option>
+            <option value="entrevista" ${c.status === 'entrevista' ? 'selected' : ''}>En entrevista</option>
+            <option value="seleccionado" ${c.status === 'seleccionado' ? 'selected' : ''}>Seleccionado</option>
+            <option value="descartado" ${c.status === 'descartado' ? 'selected' : ''}>Descartado</option>
+          </select>
+        </div>
+      </div>
+      <div class="row">
+        <div class="grow"><label>Nombre completo</label><input id="e_n" value="${esc(c.full_name)}" ${ro}></div>
+        <div class="grow"><label>Correo</label><input id="e_e" value="${esc(c.email)}" ${ro}></div>
+      </div>
+      <div class="row">
+        <div class="grow"><label>Teléfono</label><input id="e_p" value="${esc(c.phone)}" ${ro}></div>
+        <div class="grow"><label>Ubicación</label><input id="e_l" value="${esc(c.location)}" ${ro}></div>
+      </div>
+      <label>Resumen del perfil</label>
+      <textarea id="e_s" ${ro}>${esc(c.summary)}</textarea>
+      <label>Habilidades (separadas por coma)</label>
+      <input id="e_k" value="${esc((c.skills || []).join(', '))}" ${ro}>
+
+      <label>Notas de la Entrevista y Observaciones del Reclutador</label>
+      <textarea id="e_notes" placeholder="Escribe aquí impresiones, expectativas salariales, disponibilidad..." ${ro}>${esc(c.notes || '')}</textarea>
+
+      ${c.experience?.length ? `
+        <label>Experiencia laboral detectada</label>
+        <ul style="padding-left:18px;margin:4px 0;font-size:13px">
+          ${c.experience.map(x => `<li>${esc(x.detail || [x.title, x.company, x.start && (x.start + '-' + (x.end || ''))].filter(Boolean).join(' · '))}</li>`).join('')}
+        </ul>
+      ` : ''}
+
+      ${c.education?.length ? `
+        <label>Educación detectada</label>
+        <ul style="padding-left:18px;margin:4px 0;font-size:13px">
+          ${c.education.map(x => `<li>${esc(x.detail || [x.degree, x.institution, x.year].filter(Boolean).join(', '))}</li>`).join('')}
+        </ul>
+      ` : ''}
+
+      <!-- Notificaciones de Fase / Agradecimiento -->
+      <div class="panel" style="background:var(--panel-alt);border:1px solid var(--line);padding:14px;margin-top:14px">
+        <b style="font-size:13px">📧 Notificaciones Directas al Candidato por Correo:</b>
+        <p class="muted" style="margin:2px 0 8px;font-size:12px">Notifica al candidato por correo sobre su avance o agradecimiento por participar.</p>
+        <div class="row" style="gap:8px;flex-wrap:wrap">
+          <button class="btn ok sm" id="drawer-btn-advance">🚀 Notificar Avance de Fase</button>
+          <button class="btn ghost danger sm" id="drawer-btn-reject">✉️ Enviar Agradecimiento y Descartar</button>
+        </div>
+      </div>
+
+      <div class="row" style="margin-top:16px;justify-content:space-between">
+        ${canEdit() ? '<button class="btn" id="e_save">Guardar cambios</button>' : ''}
+        ${S.me.role === 'admin' ? '<button class="btn danger sm" id="e_del">Eliminar candidato</button>' : ''}
+      </div>
+    </div>
+  `;
+
+  $('#drawer-btn-advance')?.addEventListener('click', () => {
+    if (!confirm(`¿Enviar notificación por correo a ${c.full_name || 'este candidato'} informando que avanza a la siguiente fase?`)) return;
+    run(async () => {
+      const res = await api(`/candidates/${c.id}/notify`, {
+        method: 'POST',
+        json: { action: 'advance', stage_name: $('#e_st')?.value || 'Entrevista y Siguiente Fase' }
+      });
+      toast(res.message || 'Notificación de avance enviada');
+      closeDrawer();
+      if (location.hash.startsWith('#jobs/')) {
+        const jid = location.hash.split('/')[1];
+        if (jid) renderRanking(jid);
+      }
+    });
+  });
+
+  $('#drawer-btn-reject')?.addEventListener('click', () => {
+    if (!confirm(`¿Enviar correo cordial de agradecimiento y no selección a ${c.full_name || 'este candidato'}?`)) return;
+    run(async () => {
+      const res = await api(`/candidates/${c.id}/notify`, {
+        method: 'POST',
+        json: { action: 'reject' }
+      });
+      toast(res.message || 'Notificación de no selección enviada');
+      closeDrawer();
+      if (location.hash.startsWith('#jobs/')) {
+        const jid = location.hash.split('/')[1];
+        if (jid) renderRanking(jid);
+      }
+    });
+  });
+
+  $('#e_save')?.addEventListener('click', () => run(async () => {
+    await api('/candidates/' + c.id, {
+      method: 'PATCH',
+      json: {
+        full_name: $('#e_n').value,
+        email: $('#e_e').value,
+        phone: $('#e_p').value,
+        location: $('#e_l').value,
+        summary: $('#e_s').value,
+        status: $('#e_st').value,
+        notes: $('#e_notes').value,
+        skills: $('#e_k').value.split(',').map(s => s.trim().toLowerCase()).filter(Boolean)
+      }
+    });
+    toast('Cambios guardados con éxito');
+    if (S.view === 'candidatos') refreshCands();
+  }));
+
+  $('#e_del')?.addEventListener('click', () => {
+    if (confirm('¿Seguro que deseas eliminar a este candidato permanentemente?')) {
+      run(async () => {
+        await api('/candidates/' + c.id, { method: 'DELETE' });
+        toast('Candidato eliminado');
+        closeDrawer();
+        go(S.view);
+      });
+    }
+  });
+}
+
+function tabAI(c) {
+  const container = $('#drawer-body');
+  container.innerHTML = '<p class="muted">Cargando evaluación de Inteligencia Artificial…</p>';
+
+  const renderAnalysis = data => {
+    container.innerHTML = `
+      <div class="panel stack">
+        <div class="row" style="justify-content:space-between">
+          <div class="row">
+            <span class="ai-pill">✨ AI Talent Insight</span>
+            <span class="badge" style="background:#7C3AED;color:#fff">${esc(data.seniority || 'Profesional')}</span>
+          </div>
+          <button class="btn ghost sm" id="btn-re-ai">↻ Recalcular</button>
+        </div>
+
+        <div class="ai-box">
+          <h4 style="margin-bottom:6px">Resumen Ejecutivo</h4>
+          <p style="margin:0;font-size:14px">${esc(data.summary)}</p>
+          <div style="margin-top:10px;font-weight:600;font-size:13px;color:#7C3AED">
+            Recomendación: ${esc(data.hiring_recommendation || 'Avanzar a entrevista')}
+          </div>
+        </div>
+
+        <div>
+          <h4>Fortalezas Clave</h4>
+          <ul style="padding-left:18px;margin:6px 0;font-size:13px">
+            ${(data.strengths || []).map(s => `<li>${esc(s)}</li>`).join('')}
+          </ul>
+        </div>
+
+        <div>
+          <h4>Puntos a Verificar en Entrevista</h4>
+          <ul style="padding-left:18px;margin:6px 0;font-size:13px;color:var(--mute)">
+            ${(data.areas_for_growth || []).map(s => `<li>${esc(s)}</li>`).join('')}
+          </ul>
+        </div>
+
+        <div class="panel" style="background:var(--panel-alt)">
+          <h4 style="margin-bottom:10px">🎯 Preguntas Recomendadas para la Entrevista</h4>
+          ${(data.interview_questions || []).map((q, i) => `
+            <div style="margin-bottom:12px">
+              <span class="chip" style="font-size:11px;font-weight:700">${esc(q.category || 'Pregunta ' + (i+1))}</span>
+              <p style="margin:4px 0 0;font-size:13px;font-weight:500">${esc(q.question)}</p>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+    $('#btn-re-ai').onclick = () => run(async () => {
+      const fresh = await api('/ai/analyze-candidate/' + c.id, { method: 'POST' });
+      toast('Análisis actualizado');
+      renderAnalysis(fresh);
+    });
+  };
+
+  if (c.ai_analysis && c.ai_analysis.interview_questions) {
+    renderAnalysis(c.ai_analysis);
+  } else {
+    run(async () => {
+      const fresh = await api('/ai/analyze-candidate/' + c.id, { method: 'POST' });
+      renderAnalysis(fresh);
+    });
+  }
+}
+
+function tabPDF(c) {
+  $('#drawer-body').innerHTML = `
+    <div class="row" style="margin-bottom:12px;justify-content:space-between">
+      <div class="row">
+        <select id="pl" style="width:auto">
+          <option value="es">Español</option>
+          <option value="en">English</option>
+        </select>
+        <label class="row" style="margin:0;cursor:pointer">
+          <input type="checkbox" id="pa" style="width:auto">
+          <span style="font-size:13px">Modo anónimo</span>
+        </label>
+      </div>
+      <a class="btn ghost sm" id="dw" style="text-decoration:none">Descargar PDF</a>
+    </div>
+    <iframe id="fr" style="width:100%;height:62vh;border:1px solid var(--line);border-radius:8px;background:#fff" title="PDF"></iframe>
+  `;
+  $('#pl').value = S.me.default_language || 'es';
+
+  const load = () => run(async () => {
+    const b = await api(`/candidates/${c.id}/cv.pdf?lang=${$('#pl').value}&anonymize=${$('#pa').checked}`);
+    if (S.pdfUrl) URL.revokeObjectURL(S.pdfUrl);
+    S.pdfUrl = URL.createObjectURL(b);
+    $('#fr').src = S.pdfUrl;
+    $('#dw').href = S.pdfUrl;
+    $('#dw').download = `cv_${c.id}.pdf`;
+  });
+  $('#pl').onchange = load;
+  $('#pa').onchange = load;
+  load();
+}
+
+/* ---------------- 3. Vacantes & AI Match ---------------- */
+function vacantes() {
+  const v = $('#view');
+  v.innerHTML = `
+    <div class="stack">
+      <div class="row" style="justify-content:space-between">
+        <div>
+          <h1>Vacantes & AI Matching</h1>
+          <p class="muted">Publica ofertas laborales y rankea a tus candidatos con explicaciones de IA.</p>
+        </div>
+        ${canEdit() ? '<button class="btn ai-btn" id="btn-open-ai-job">✨ Redactar Vacante con IA</button>' : ''}
+      </div>
+
+      <div class="grid2">
+        <div class="stack">
+          ${canEdit() ? `
+            <form class="panel" id="jf">
+              <h3>Crear Vacante Manualmente</h3>
+              <label>Cargo</label><input id="jt" required placeholder="Ej. Senior Python Engineer">
+              <label>Descripción</label><textarea id="jd" required placeholder="Detalles de la posición..."></textarea>
+              <label>Habilidades requeridas (separadas por coma)</label><input id="js" placeholder="python, fastApi, docker, aws">
+              <div class="grid2" style="gap:10px">
+                <div>
+                  <label>Años mín. experiencia</label><input id="jm" type="number" min="0" step="0.5" value="2">
+                </div>
+                <div>
+                  <label>Postulantes requeridos (Top N)</label><input id="jtg" type="number" min="1" max="50" value="5">
+                </div>
+              </div>
+              <p style="margin-top:16px"><button class="btn">Crear Vacante</button></p>
+            </form>
+          ` : ''}
+
+          <div class="panel">
+            <h3>Vacantes Abiertas</h3>
+            <div id="jl" style="margin-top:12px"></div>
+          </div>
+        </div>
+
+        <div class="panel" id="rk">
+          <p class="muted">Selecciona una vacante a la izquierda para ver el ranking inteligente de candidatos.</p>
+        </div>
+      </div>
+    </div>
+  `;
+
+  $('#btn-open-ai-job')?.addEventListener('click', openAIGeneratorModal);
+
+  $('#jf')?.addEventListener('submit', e => {
+    e.preventDefault();
+    run(async () => {
+      const j = await api('/jobs', {
+        method: 'POST',
+        json: {
+          title: $('#jt').value,
+          description: $('#jd').value,
+          required_skills: $('#js').value.split(',').map(s => s.trim().toLowerCase()).filter(Boolean),
+          min_years: +$('#jm').value || 0,
+          target_candidates: +$('#jtg').value || 5
+        }
+      });
+      toast('Vacante creada');
+      S.jobId = j.id;
+      vacantes();
+    });
+  });
+
+  run(async () => {
+    S.jobs = await api('/jobs');
+    $('#jl').innerHTML = S.jobs.length ? S.jobs.map(j => `
+      <div class="item-row" data-j="${j.id}" style="${S.jobId === j.id ? 'border-color:var(--accent);background:var(--accent-soft)' : ''}">
+        <div class="grow">
+          <b>${esc(j.title)}</b>
+          <div class="muted" style="font-size:12px">${j.required_skills?.length || 0} habilidades · Mín. ${j.min_years} años · Meta: ${j.target_candidates || 5} cupos</div>
+        </div>
+      </div>
+    `).join('') : '<p class="muted">Crea tu primera vacante para ver el ranking.</p>';
+
+    document.querySelectorAll('[data-j]').forEach(r => r.onclick = () => renderRanking(+r.dataset.j));
+    if (S.jobId) renderRanking(S.jobId);
+    else if (S.jobs[0]) renderRanking(S.jobs[0].id);
+  });
+}
+
+function openAIGeneratorModal() {
+  openModal(`
+    <h3>✨ Asistente de IA: Redactar Vacante</h3>
+    <p class="muted">Escribe el cargo y algunas notas opcionales. La IA generará la descripción completa, requisitos y habilidades clave.</p>
+    <label>Título del cargo</label>
+    <input id="ai-job-title" placeholder="Ej. Tech Lead React / Node.js" autofocus>
+    <label>Notas adicionales o requerimientos clave (opcional)</label>
+    <textarea id="ai-job-notes" placeholder="Ej. Modalidad remota, buscamos experiencia con microservicios y liderazgo ágil..."></textarea>
+    <div class="row" style="margin-top:18px;justify-content:space-end">
+      <button class="btn ghost" onclick="closeModal()">Cancelar</button>
+      <button class="btn ai-btn" id="btn-do-gen-job">Generar con IA</button>
+    </div>
+  `);
+
+  $('#btn-do-gen-job').onclick = () => {
+    const title = $('#ai-job-title').value.trim();
+    if (!title) return toast('Ingresa el cargo a buscar', true);
+    run(async () => {
+      $('#btn-do-gen-job').textContent = 'Generando con IA…';
+      $('#btn-do-gen-job').disabled = true;
+      const gen = await api('/ai/generate-job', {
+        method: 'POST',
+        json: { title, notes: $('#ai-job-notes').value }
+      });
+      closeModal();
+      if (S.view !== 'vacantes') go('vacantes');
+      setTimeout(() => {
+        if ($('#jt')) {
+          $('#jt').value = gen.title;
+          $('#jd').value = gen.description;
+          $('#js').value = (gen.required_skills || []).join(', ');
+          $('#jm').value = gen.min_years || 2;
+          toast('¡Vacante generada por IA! Revisa y presiona Crear Vacante.');
+        }
+      }, 100);
+    });
+  };
+}
+
+function renderRanking(id) {
+  S.jobId = id;
+  const box = $('#rk');
+  box.innerHTML = '<p class="muted">Cargando vacante y postulantes…</p>';
+
+  run(async () => {
+    const [job, r] = await Promise.all([
+      api('/jobs/' + id),
+      api(`/jobs/${id}/ranking`)
+    ]);
+
+    const targetN = job.target_candidates || 5;
+    const aiSel = job.ai_selection;
+
+    box.innerHTML = `
+      <div class="row" style="justify-content:space-between;margin-bottom:12px;align-items:flex-start">
+        <div>
+          <h2>${esc(job.title)}</h2>
+          <div class="muted" style="font-size:13px;margin-top:2px">
+            ${job.min_years} años mín. · Requerimientos: ${(job.required_skills || []).join(', ') || 'Generales'}
+          </div>
+        </div>
+        <span class="badge" style="background:var(--accent-soft);color:var(--accent);font-size:12px">
+          🎯 Meta: ${targetN} seleccionados
+        </span>
+      </div>
+
+      <!-- Control de Selección IA Top N y Revisión CV por CV -->
+      <div class="panel stack" style="background:var(--panel-alt);border:1.5px dashed var(--line);margin-bottom:18px;padding:16px">
+        <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
+          <div>
+            <div class="row" style="gap:6px">
+              <span class="ai-pill">✨ Inteligencia Artificial para Contratación</span>
+              <b style="font-size:14px">Evaluación de Idoneidad & Selección</b>
+            </div>
+            <p class="muted" style="font-size:12px;margin:4px 0 0">
+              Revisa minuciosamente CV por CV (${r.length} postulantes), calcula el % de afinidad y determina quiénes son adecuados para contratar.
+            </p>
+          </div>
+          <div class="row" style="gap:8px;flex-wrap:wrap">
+            <label style="margin:0;font-size:13px;font-weight:600">Cupos:</label>
+            <input id="target-count-input" type="number" min="1" max="100" value="${targetN}" style="width:60px;text-align:center;font-weight:800;padding:6px">
+            <button class="btn sm" style="background:#0284C7;color:#fff" id="btn-eval-cvs-ai">🤖 Revisar CV por CV</button>
+            <button class="btn ai-btn sm" id="btn-run-top-ai">✨ Elegir Top ${targetN} con IA</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cuadro de Resultados de Selección IA (si existe) -->
+      ${aiSel ? `
+        <div class="panel stack" style="background:linear-gradient(135deg, rgba(79, 70, 229, 0.05) 0%, rgba(124, 58, 237, 0.08) 100%);border:2px solid #7C3AED;margin-bottom:20px;padding:18px">
+          <div class="row" style="justify-content:space-between">
+            <div class="row">
+              <span class="badge" style="background:#7C3AED;color:#fff;font-size:13px;padding:4px 10px">
+                🏆 Top ${aiSel.selected_count || (aiSel.selected_candidates || []).length || targetN} Candidatos Seleccionados por IA
+              </span>
+              <span class="muted" style="font-size:12px">Total evaluados: ${aiSel.total_evaluated || r.length}</span>
+            </div>
+            <span class="muted" style="font-size:11px">${aiSel.evaluated_at ? new Date(aiSel.evaluated_at).toLocaleString() : ''}</span>
+          </div>
+
+          <div style="background:var(--panel);padding:14px;border-radius:8px;border:1px solid var(--line)">
+            <b style="font-size:13px;color:var(--ink)">💡 Dictamen Ejecutivo de la IA:</b>
+            <p style="margin:6px 0 0;font-size:13px;line-height:1.55;color:var(--ink)">${esc(aiSel.executive_summary)}</p>
+          </div>
+
+          <!-- Barra de Notificación Masiva por Correo -->
+          <div class="row" style="background:var(--panel);padding:12px 16px;border-radius:8px;border:1px solid #10B981;justify-content:space-between;align-items:center;margin-top:6px;gap:12px;flex-wrap:wrap">
+            <div>
+              <b style="color:#047857;font-size:13px">📧 Notificaciones Automáticas por Correo</b>
+              <p class="muted" style="margin:2px 0 0;font-size:12px">
+                Envía correo de avance a la siguiente fase a los seleccionados, y correo de agradecimiento cordial a los no seleccionados.
+              </p>
+            </div>
+            <button class="btn ok sm" id="btn-batch-notify">📨 Enviar Notificaciones en Lote</button>
+          </div>
+
+          <div class="stack" style="gap:10px;margin-top:8px">
+            ${(aiSel.selected_candidates || []).map((sc, i) => `
+              <div class="item-row" style="border-left:4px solid #7C3AED;background:var(--panel);align-items:flex-start">
+                <div style="font-size:18px;font-weight:900;color:#7C3AED;min-width:32px">#${sc.rank || i+1}</div>
+                <div class="grow">
+                  <div class="row" style="justify-content:space-between">
+                    <b>${esc(sc.full_name || 'Candidato')}</b>
+                    <div class="row">
+                      <span class="score-circle" style="color:#7C3AED">${sc.match_score || 90}% Match</span>
+                      <span class="badge ok">Adecuado para Selección</span>
+                      <span class="badge seleccionado">Seleccionado</span>
+                    </div>
+                  </div>
+                  <p style="margin:4px 0 6px;font-size:13px;color:var(--ink)"><b>Justificación IA:</b> ${esc(sc.selection_reason)}</p>
+                  <div>
+                    ${(sc.key_highlights || sc.highlights || []).map(h => `<span class="chip ok">${esc(h)}</span>`).join('')}
+                  </div>
+                </div>
+                <div class="row" style="gap:6px">
+                  <button class="btn sm ok" data-action="advance" data-cand="${sc.candidate_id}" title="Notificar avance de fase por email">🚀 Avanzar</button>
+                  <button class="btn sm ghost" data-open-cand="${sc.candidate_id}">Ver CV</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      ` : ''}
+
+      <!-- Lista completa de candidatos y ranking global con idoneidad -->
+      <div class="row" style="justify-content:space-between;margin:16px 0 8px">
+        <h3 style="font-size:16px">Todos los Postulantes Evaluados CV por CV (${r.length})</h3>
+        <span class="muted" style="font-size:12px">Ordenados por porcentaje de afinidad</span>
+      </div>
+
+      ${r.length ? r.map((x, i) => {
+        const pct = Math.round(x.ai_fit_score || x.score || 0);
+        const isSuit = x.is_suitable;
+        const suitLabel = x.suitability_level || (isSuit === true ? 'Adecuado' : (isSuit === false ? 'No adecuado' : ''));
+        return `
+        <div class="item-row" data-id="${x.candidate_id}" style="align-items:flex-start">
+          <div style="font-size:18px;font-weight:800;color:var(--mute);min-width:24px">#${i+1}</div>
+          <div class="grow">
+            <div class="row" style="justify-content:space-between;align-items:center">
+              <div>
+                <b>${esc(x.full_name || 'Sin nombre')}</b>
+                <span class="muted" style="font-size:12px;margin-left:8px">${esc(x.email || '')}</span>
+              </div>
+              <div class="row" style="gap:6px">
+                <span class="score-circle" style="color:${pct >= 70 ? 'var(--accent)' : 'var(--mute)'}">${pct}%</span>
+                ${suitLabel ? `<span class="badge ${isSuit ? 'ok' : 'descartado'}">${isSuit ? '✅' : '❌'} ${esc(suitLabel)}</span>` : ''}
+                <span class="badge ${x.status}">${esc(x.status || 'nuevo')}</span>
+              </div>
+            </div>
+            <div class="bar" style="margin:6px 0"><i style="width:${pct}%"></i></div>
+            <div style="margin-bottom:4px">
+              ${(x.matched_skills || []).map(s => `<span class="chip ok">${esc(s)}</span>`).join('')}
+              ${(x.missing_skills || []).map(s => `<span class="chip miss">falta ${esc(s)}</span>`).join('')}
+            </div>
+            ${x.ai_reasoning ? `<div class="muted" style="font-size:12px;margin-top:4px"><b>Dictamen IA:</b> ${esc(x.ai_reasoning)}</div>` : ''}
+          </div>
+          <div class="row" style="gap:6px;margin-left:12px;align-self:center">
+            <button class="btn sm ok" data-action="advance" data-cand="${x.candidate_id}" title="Enviar correo de felicitación y avance de fase">🚀 Avanzar</button>
+            <button class="btn sm ghost danger" data-action="reject" data-cand="${x.candidate_id}" title="Enviar correo cordial de agradecimiento y no selección">✉️ Descartar</button>
+            <button class="btn sm ghost" data-open-cand="${x.candidate_id}">Ver CV</button>
+          </div>
+        </div>
+      `;}).join('') : '<p class="muted">Aún no hay candidatos para comparar en esta vacante.</p>'}
+    `;
+
+    // Eventos
+    $('#btn-run-top-ai').onclick = () => {
+      const count = +$('#target-count-input').value || 5;
+      run(async () => {
+        $('#btn-run-top-ai').textContent = 'Evaluando con IA…';
+        $('#btn-run-top-ai').disabled = true;
+        const res = await api(`/ai/select-top/${id}`, {
+          method: 'POST',
+          json: { target_count: count }
+        });
+        toast(`¡IA seleccionó a los mejores ${res.selected_count} candidatos!`);
+        renderRanking(id);
+      });
+    };
+
+    $('#btn-eval-cvs-ai').onclick = () => {
+      const count = +$('#target-count-input').value || 5;
+      run(async () => {
+        $('#btn-eval-cvs-ai').textContent = 'Revisando CV por CV…';
+        $('#btn-eval-cvs-ai').disabled = true;
+        const res = await api(`/ai/evaluate-cvs/${id}`, {
+          method: 'POST',
+          json: { target_count: count }
+        });
+        toast(`¡Evaluación completada! ${res.suitable_candidates.length} candidatos adecuados detectados.`);
+        renderRanking(id);
+      });
+    };
+
+    const btnBatch = $('#btn-batch-notify');
+    if (btnBatch && aiSel) {
+      btnBatch.onclick = () => {
+        const selIds = (aiSel.selected_candidates || []).map(s => s.candidate_id);
+        const allIds = r.map(x => x.candidate_id);
+        const rejIds = allIds.filter(cid => !selIds.includes(cid));
+        if (!confirm(`¿Deseas enviar correo de avance a ${selIds.length} candidatos seleccionados y correo de agradecimiento a ${rejIds.length} no seleccionados?`)) return;
+        run(async () => {
+          btnBatch.textContent = 'Enviando correos…';
+          btnBatch.disabled = true;
+          const res = await api(`/jobs/${id}/notify-candidates`, {
+            method: 'POST',
+            json: {
+              selected_candidate_ids: selIds,
+              rejected_candidate_ids: rejIds,
+              stage_name: 'Entrevista y Siguiente Fase',
+            }
+          });
+          toast(res.message || '¡Notificaciones enviadas exitosamente!');
+          renderRanking(id);
+        });
+      };
+    }
+
+    box.querySelectorAll('[data-action]').forEach(btn => {
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        const action = btn.dataset.action;
+        const cid = +btn.dataset.cand;
+        const actLabel = action === 'advance' ? 'avance a la siguiente fase' : 'agradecimiento y no selección';
+        if (!confirm(`¿Enviar notificación de ${actLabel} por correo a este candidato?`)) return;
+        run(async () => {
+          const res = await api(`/candidates/${cid}/notify`, {
+            method: 'POST',
+            json: { action: action, job_id: id }
+          });
+          toast(res.message || 'Notificación enviada');
+          renderRanking(id);
+        });
+      };
+    });
+
+    box.querySelectorAll('[data-id]').forEach(r => r.onclick = () => openCand(+r.dataset.id));
+    box.querySelectorAll('[data-open-cand]').forEach(b => b.onclick = (e) => {
+      e.stopPropagation();
+      openCand(+b.dataset.openCand);
+    });
+  });
+}
+
+/* ---------------- 3.5 Semillero Universitario (Empresas) ---------------- */
+function estudiantes() {
+  const v = $('#view');
+  v.innerHTML = `
+    <div class="stack">
+      <div class="row" style="justify-content:space-between">
+        <div>
+          <h1>🎓 Semillero de Talento Universitario</h1>
+          <p class="muted">Conecta con estudiantes destacados cuyas notas y rendimiento han sido certificados por sus universidades.</p>
+        </div>
+      </div>
+
+      <!-- Filtros -->
+      <div class="panel" style="padding:16px">
+        <div class="grid4" style="gap:12px;align-items:flex-end">
+          <div>
+            <label style="margin:0 0 4px">Universidad Aliada</label>
+            <select id="sf-uni">
+              <option value="">Todas las universidades</option>
+            </select>
+          </div>
+          <div>
+            <label style="margin:0 0 4px">Carrera / Área</label>
+            <input id="sf-degree" placeholder="Sistemas, Computación...">
+          </div>
+          <div>
+            <label style="margin:0 0 4px">Promedio de Notas</label>
+            <select id="sf-min-gpa">
+              <option value="">Cualquier promedio</option>
+              <option value="4.0">Promedio >= 4.0</option>
+              <option value="4.5">Promedio >= 4.5 (Excelencia)</option>
+              <option value="4.7">Promedio >= 4.7 (Top 5%)</option>
+            </select>
+          </div>
+          <div>
+            <label style="margin:0 0 4px">Habilidad técnica</label>
+            <input id="sf-skill" placeholder="python, c++, aws...">
+          </div>
+        </div>
+      </div>
+
+      <div id="students-grid" class="grid2">
+        <p class="muted">Cargando talento universitario…</p>
+      </div>
+    </div>
+  `;
+
+  run(async () => {
+    const [unis, students] = await Promise.all([
+      api('/universities'),
+      api('/universities/students/showcase')
+    ]);
+
+    const uniSelect = $('#sf-uni');
+    unis.forEach(u => {
+      const opt = document.createElement('option');
+      opt.value = u.id;
+      opt.textContent = `${u.name} (${u.country})`;
+      uniSelect.append(opt);
+    });
+
+    const renderStudentsList = list => {
+      const grid = $('#students-grid');
+      grid.innerHTML = list.length ? list.map(s => `
+        <div class="panel stack" style="display:flex;flex-direction:column;justify-content:space-between;border-top:4px solid ${esc(s.university_brand_color || '#003366')}">
+          <div>
+            <div class="row" style="justify-content:space-between;margin-bottom:8px">
+              <span class="badge uni" style="color:${esc(s.university_brand_color || '#003366')}">
+                🎓 ${esc(s.university_name)}
+              </span>
+              <span class="badge gpa">⭐ ${s.gpa} / ${s.gpa_scale}</span>
+            </div>
+            
+            <h3 style="font-size:18px;margin-bottom:2px">${esc(s.full_name)}</h3>
+            <div class="muted" style="font-size:13px;margin-bottom:8px">
+              <b>${esc(s.degree)}</b> · Semestre ${s.semester} ${s.ranking_top_percent ? `<span class="badge" style="background:#EEF2FF;color:#4F46E5;font-size:11px">Top ${s.ranking_top_percent}% de la promoción</span>` : ''}
+            </div>
+
+            ${(s.academic_honors || []).length ? `
+              <div style="margin-bottom:10px">
+                ${s.academic_honors.map(h => `<span class="badge honor">🏆 ${esc(h)}</span>`).join('')}
+              </div>
+            ` : ''}
+
+            <p style="font-size:13px;line-height:1.5;color:var(--ink);margin-bottom:12px">
+              ${esc(s.summary || 'Estudiante destacado con aval académico institucional.')}
+            </p>
+
+            ${(s.projects || []).length ? `
+              <div style="font-size:12px;margin-bottom:10px;background:var(--panel-alt);padding:8px 10px;border-radius:6px">
+                <b>Proyectos destacados:</b>
+                <div class="muted" style="margin-top:2px">${esc(s.projects.join(' · '))}</div>
+              </div>
+            ` : ''}
+
+            <div>
+              ${(s.skills || []).map(sk => `<span class="chip ok">${esc(sk)}</span>`).join('')}
+            </div>
+          </div>
+
+          <div class="row" style="margin-top:18px;justify-content:space-between;border-top:1px solid var(--line);padding-top:12px">
+            <span class="muted" style="font-size:12px">✔ Verificado por la universidad</span>
+            <div class="row">
+              <button class="btn sm" data-contact-st="${s.id}">📩 Contactar / Contratar</button>
+            </div>
+          </div>
+        </div>
+      `).join('') : '<p class="muted">No se encontraron estudiantes para los filtros seleccionados.</p>';
+
+      grid.querySelectorAll('[data-contact-st]').forEach(b => {
+        b.onclick = () => openStudentContactModal(+b.dataset.contactSt);
+      });
+    };
+
+    renderStudentsList(students);
+
+    const applyFilters = () => {
+      const uid = $('#sf-uni').value;
+      const deg = $('#sf-degree').value.toLowerCase().trim();
+      const minG = parseFloat($('#sf-min-gpa').value) || 0;
+      const skl = $('#sf-skill').value.toLowerCase().trim();
+
+      const filtered = students.filter(s => {
+        if (uid && s.university_id != uid) return false;
+        if (deg && !s.degree.toLowerCase().includes(deg)) return false;
+        if (minG && s.gpa < minG) return false;
+        if (skl && !s.skills.some(k => k.toLowerCase().includes(skl))) return false;
+        return true;
+      });
+      renderStudentsList(filtered);
+    };
+
+    $('#sf-uni').onchange = applyFilters;
+    $('#sf-degree').oninput = debounce(applyFilters);
+    $('#sf-min-gpa').onchange = applyFilters;
+    $('#sf-skill').oninput = debounce(applyFilters);
+  });
+}
+
+function openStudentContactModal(studentId) {
+  openModal(`
+    <h3>📩 Contactar Estudiante Universitario</h3>
+    <p class="muted">Envía una propuesta de empleo o pasantía. Se notificará directamente al estudiante y a la oficina de empleabilidad de su universidad.</p>
+    <form id="contact-st-form" class="stack" style="margin-top:16px">
+      <label>Título de la oportunidad o vacante</label>
+      <input id="csf-job" required placeholder="Ej. Pasantía / Junior Backend Python Developer" value="Pasantía / Oportunidad de Empleo">
+      <label>Correo del reclutador / empresa para que el estudiante responda</label>
+      <input id="csf-email" type="email" required value="${esc(S.me?.email || '')}">
+      <label>Mensaje o invitación para el estudiante</label>
+      <textarea id="csf-msg" required placeholder="Nos impresionó tu rendimiento académico y tus proyectos. Nos gustaría invitarte a una entrevista..." style="min-height:100px"></textarea>
+      <div class="row" style="margin-top:16px;justify-content:flex-end">
+        <button type="button" class="btn ghost" onclick="closeModal()">Cancelar</button>
+        <button type="submit" class="btn" id="csf-btn">Enviar Invitación</button>
+      </div>
+    </form>
+  `);
+
+  $('#contact-st-form').onsubmit = e => {
+    e.preventDefault();
+    run(async () => {
+      $('#csf-btn').textContent = 'Enviando…';
+      $('#csf-btn').disabled = true;
+      const res = await api(`/universities/students/${studentId}/contact`, {
+        method: 'POST',
+        json: {
+          company_name: S.me?.company || 'Nuestra Empresa',
+          contact_email: $('#csf-email').value,
+          job_title: $('#csf-job').value,
+          message: $('#csf-msg').value
+        }
+      });
+      closeModal();
+      toast(res.message);
+    });
+  };
+}
+
+/* ---------------- 4. Marca, Equipo & Configuración IA ---------------- */
+function equipo() {
+  const v = $('#view'), adm = S.me.role === 'admin';
+  v.innerHTML = `
+    <div class="stack">
+      <h1>Marca, Equipo & Configuración de IA</h1>
+      <div class="grid2">
+        <div class="stack">
+          <!-- Marca -->
+          <div class="panel">
+            <h3>Personalización de Marca</h3>
+            <p class="muted" style="font-size:13px">Configura el color y lenguaje de tus reportes y PDFs corporativos.</p>
+            <label>Color corporativo</label>
+            <input type="color" id="bc" value="${S.me.brand_color}" ${adm ? '' : 'disabled'} style="height:44px;padding:4px">
+            <label>Idioma por defecto del CV exportado</label>
+            <select id="bl" ${adm ? '' : 'disabled'}>
+              <option value="es" ${S.me.default_language === 'es' ? 'selected' : ''}>Español</option>
+              <option value="en" ${S.me.default_language === 'en' ? 'selected' : ''}>English</option>
+            </select>
+            ${adm ? '<p><button class="btn" id="bs">Guardar Marca</button></p>' : ''}
+          </div>
+
+          <!-- Equipo -->
+          ${adm ? `
+            <form class="panel" id="uf">
+              <h3>Invitar al Equipo</h3>
+              <label>Correo del colega</label><input id="ue" type="email" required placeholder="reclutador@empresa.com">
+              <label>Contraseña provisional</label><input id="up" type="password" minlength="8" required>
+              <label>Rol asignado</label>
+              <select id="ur">
+                <option value="recruiter">Reclutador (Sube y gestiona)</option>
+                <option value="viewer">Observador (Solo lectura)</option>
+                <option value="admin">Administrador</option>
+              </select>
+              <p><button class="btn">Crear Usuario</button></p>
+            </form>
+          ` : ''}
+        </div>
+
+        <!-- Panel de Configuración de IA -->
+        <div class="panel stack">
+          <div class="row" style="justify-content:space-between">
+            <h3>Integración de Inteligencia Artificial</h3>
+            <span class="ai-pill">Multi-LLM</span>
+          </div>
+          <div id="ai-conn-box" class="ai-box">
+            <p class="muted">Consultando estado del servicio de IA…</p>
+          </div>
+
+          ${adm ? `
+            <form id="ai-form" class="stack">
+              <h4>Configurar Claves de API (Opcional)</h4>
+              <p class="muted" style="font-size:13px">Si no configuras claves, el sistema funciona de inmediato con su <b>Motor Inteligente Local</b> sin costo ni límites.</p>
+              
+              <label>Proveedor preferido</label>
+              <select id="ai-prov">
+                <option value="auto">Automático (Detectar según clave)</option>
+                <option value="gemini">Google Gemini</option>
+                <option value="openai">OpenAI</option>
+                <option value="anthropic">Anthropic Claude</option>
+                <option value="local">Motor Inteligente Local</option>
+              </select>
+
+              <label>Google Gemini API Key (Recomendado - Free en AI Studio)</label>
+              <input id="ai-gemini-key" type="password" placeholder="AIzaSy...">
+
+              <label>OpenAI API Key</label>
+              <input id="ai-openai-key" type="password" placeholder="sk-proj-...">
+
+              <label>Anthropic API Key</label>
+              <input id="ai-anthropic-key" type="password" placeholder="sk-ant-...">
+
+              <p><button class="btn ai-btn">Guardar Configuración de IA</button></p>
+            </form>
+          ` : '<p class="muted">Solo los administradores pueden cambiar las claves de IA.</p>'}
+        </div>
+      </div>
+    </div>
+  `;
+
+  $('#bc').oninput = e => brand(e.target.value);
+  $('#bs')?.addEventListener('click', () => run(async () => {
+    await api('/auth/branding', {
+      method: 'PUT',
+      json: { brand_color: $('#bc').value, default_language: $('#bl').value }
+    });
+    S.me.brand_color = $('#bc').value;
+    S.me.default_language = $('#bl').value;
+    toast('Marca guardada correctamente');
+  }));
+
+  $('#uf')?.addEventListener('submit', e => {
+    e.preventDefault();
+    run(async () => {
+      await api('/auth/users', {
+        method: 'POST',
+        json: { email: $('#ue').value, password: $('#up').value, role: $('#ur').value }
+      });
+      toast('Usuario añadido al equipo');
+      e.target.reset();
+    });
+  });
+
+  const loadAIStatus = async () => {
+    try {
+      const st = await api('/ai/status');
+      S.aiStatus = st;
+      $('#ai-conn-box').innerHTML = `
+        <div class="row" style="justify-content:space-between">
+          <b>Estado: <span style="color:${st.is_live ? 'var(--ok)' : 'var(--warn)'}">${st.is_live ? 'En Vivo' : 'Modo Heurístico Activo'}</span></b>
+          <span class="badge" style="background:var(--accent-soft);color:var(--accent)">${st.model}</span>
+        </div>
+        <p style="margin:8px 0 0;font-size:13px">${esc(st.description)}</p>
+      `;
+    } catch {}
+  };
+  loadAIStatus();
+
+  $('#ai-form')?.addEventListener('submit', e => {
+    e.preventDefault();
+    run(async () => {
+      const resp = await api('/ai/configure', {
+        method: 'POST',
+        json: {
+          ai_provider: $('#ai-prov').value,
+          gemini_api_key: $('#ai-gemini-key').value || undefined,
+          openai_api_key: $('#ai-openai-key').value || undefined,
+          anthropic_api_key: $('#ai-anthropic-key').value || undefined
+        }
+      });
+      toast('Configuración de IA guardada');
+      loadAIStatus();
+      updateNavAiStatus();
+    });
+  });
+}
+
+/* ==========================================================
+   PORTAL DE CANDIDATOS (PÚBLICO, AUTH & AI COACH)
+========================================================== */
+function renderPortalCandidatos() {
+  if (S.candUser) {
+    $('#topbar-user').innerHTML = `
+      <div class="row" style="gap:8px">
+        <span class="muted" style="font-size:13px">👤 <b>${esc(S.candUser.full_name)}</b></span>
+        <span class="badge" style="background:#7C3AED22;color:#7C3AED">Candidato</span>
+      </div>
+      <button class="btn ghost sm" id="cand-btn-logout">Salir</button>
+      <button class="btn ghost sm" id="cand-to-empresa">Modo Empresa</button>
+    `;
+    $('#cand-btn-logout').onclick = candLogout;
+  } else {
+    $('#topbar-user').innerHTML = `
+      <div class="row" style="gap:8px">
+        <button class="btn ghost sm" id="cand-btn-login">🔑 Iniciar Sesión</button>
+        <button class="btn sm" id="cand-btn-register">📝 Registrarme</button>
+        <button class="btn ghost sm" id="cand-to-empresa">¿Eres Empresa?</button>
+      </div>
+    `;
+    $('#cand-btn-login').onclick = openCandidateLoginModal;
+    $('#cand-btn-register').onclick = openCandidateRegisterModal;
+  }
+  $('#cand-to-empresa').onclick = () => switchMode('empresa');
+
+  $('#app').innerHTML = `
+    <div id="shell-candidato">
+      <div class="hero-box">
+        <h1 style="font-size:32px;margin-bottom:8px">Encuentra tu próximo empleo & potencia tu CV</h1>
+        <p class="muted" style="max-width:680px;margin:0 auto 20px">
+          Conéctate con empresas líderes, postúlate en 1 clic y utiliza nuestro <b>Asistente de IA</b> para recibir retroalimentación instantánea y notificaciones directas a tu correo.
+        </p>
+        <div class="cand-tabs">
+          <button class="cand-tab-btn ${S.candView === 'vacantes' ? 'active' : ''}" id="ctab-v">💼 Ver Vacantes Abiertas</button>
+          <button class="cand-tab-btn ${S.candView === 'coach' ? 'active' : ''}" id="ctab-c">✨ AI CV Coach (Diagnóstico Gratuito)</button>
+          ${S.candUser ? `
+            <button class="cand-tab-btn ${S.candView === 'postulaciones' ? 'active' : ''}" id="ctab-p">📋 Mis Postulaciones</button>
+            <button class="cand-tab-btn ${S.candView === 'perfil' ? 'active' : ''}" id="ctab-m">👤 Mi Perfil & CV</button>
+          ` : ''}
+        </div>
+      </div>
+
+      <div id="cand-content"></div>
+    </div>
+  `;
+
+  $('#ctab-v').onclick = () => { S.candView = 'vacantes'; renderPortalCandidatos(); };
+  $('#ctab-c').onclick = () => { S.candView = 'coach'; renderPortalCandidatos(); };
+  if (S.candUser) {
+    $('#ctab-p').onclick = () => { S.candView = 'postulaciones'; renderPortalCandidatos(); };
+    $('#ctab-m').onclick = () => { S.candView = 'perfil'; renderPortalCandidatos(); };
+  }
+
+  if (S.candView === 'vacantes') candVacantesView();
+  else if (S.candView === 'coach') candCoachView();
+  else if (S.candView === 'postulaciones') candPostulacionesView();
+  else if (S.candView === 'perfil') candPerfilView();
+}
+
+function candVacantesView() {
+  const box = $('#cand-content');
+  box.innerHTML = '<p class="muted" style="text-align:center">Cargando empresas y vacantes disponibles…</p>';
+
+  run(async () => {
+    const [jobs, companies] = await Promise.all([
+      api('/public/jobs'),
+      api('/public/companies')
+    ]);
+
+    // Filtrar si hay una empresa seleccionada
+    const currentComp = S.candCompanyFilter || '';
+    const filteredJobs = currentComp ? jobs.filter(j => j.company === currentComp) : jobs;
+
+    box.innerHTML = `
+      <div class="stack">
+        <!-- Barra de Filtros por Empresa Real -->
+        <div class="panel" style="padding:14px">
+          <div class="row" style="justify-content:space-between;margin-bottom:10px">
+            <b style="font-size:13px;color:var(--mute)">EMPRESAS ALIADAS CON VACANTES ACTIVAS:</b>
+            <span class="muted" style="font-size:12px">${jobs.length} vacantes en total</span>
+          </div>
+          <div class="row" style="gap:8px" id="company-filter-pills">
+            <button class="chip ${!currentComp ? 'on' : ''}" data-co="">🏢 Todas (${jobs.length})</button>
+            ${companies.map(c => `
+              <button class="chip ${currentComp === c.name ? 'on' : ''}" data-co="${esc(c.name)}">
+                <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${esc(c.brand_color || '#1F4E79')};margin-right:4px"></span>
+                ${esc(c.name)} (${c.open_jobs || 0})
+              </button>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="row" style="justify-content:space-between;margin-top:6px">
+          <h3>${filteredJobs.length} Vacante${filteredJobs.length === 1 ? '' : 's'} disponible${filteredJobs.length === 1 ? '' : 's'} ${currentComp ? `en ${currentComp}` : ''}</h3>
+          <input id="cand-search-job" placeholder="Buscar por cargo, habilidades..." style="max-width:320px">
+        </div>
+
+        <div id="public-jobs-list" class="grid3">
+          ${filteredJobs.map(j => `
+            <div class="panel stack" style="display:flex;flex-direction:column;justify-content:space-between">
+              <div>
+                <div class="row" style="justify-content:space-between;margin-bottom:8px">
+                  <span class="badge" style="background:${esc(j.brand_color || '#1F4E79')}22;color:${esc(j.brand_color || '#1F4E79')};font-weight:700">
+                    ${esc(j.company)}
+                  </span>
+                  <span class="badge" style="background:var(--panel-alt);border:1px solid var(--line);font-size:11px">
+                    🎯 Meta: ${j.target_candidates || 5} cupos
+                  </span>
+                </div>
+                <h3 style="font-size:18px;margin-bottom:6px">${esc(j.title)}</h3>
+                <div class="muted" style="font-size:12px;margin-bottom:10px">
+                  ${j.min_years ? j.min_years + ' años mín. de experiencia' : 'Cualquier nivel de experiencia'}
+                </div>
+                <p class="muted" style="font-size:13px;line-height:1.5;margin-bottom:14px">
+                  ${esc(j.description.slice(0, 160))}...
+                </p>
+                <div>
+                  ${(j.required_skills || []).map(s => `<span class="chip">${esc(s)}</span>`).join('')}
+                </div>
+              </div>
+              <div style="margin-top:20px">
+                <button class="btn" style="width:100%" data-apply="${j.id}">
+                  ${S.candUser?.has_cv ? '⚡ Postularme en 1 Clic' : 'Postularme ahora'}
+                </button>
+              </div>
+            </div>
+          `).join('') || '<p class="muted">No hay vacantes para el filtro seleccionado.</p>'}
+        </div>
+      </div>
+    `;
+
+    // Filtros de empresa
+    box.querySelectorAll('#company-filter-pills [data-co]').forEach(btn => {
+      btn.onclick = () => {
+        S.candCompanyFilter = btn.dataset.co;
+        candVacantesView();
+      };
+    });
+
+    // Modal de postulación
+    box.querySelectorAll('[data-apply]').forEach(b => {
+      b.onclick = () => openApplyModal(+b.dataset.apply);
+    });
+
+    // Búsqueda en tiempo real
+    $('#cand-search-job').oninput = debounce(e => {
+      const q = e.target.value.toLowerCase();
+      box.querySelectorAll('#public-jobs-list .panel.stack').forEach(card => {
+        card.style.display = card.textContent.toLowerCase().includes(q) ? 'flex' : 'none';
+      });
+    });
+  });
+}
+
+function openApplyModal(jobId) {
+  run(async () => {
+    const job = await api('/public/jobs/' + jobId);
+    const u = S.candUser;
+
+    openModal(`
+      <h3>Postularte a: ${esc(job.title)}</h3>
+      <div class="row" style="margin:4px 0 16px;gap:8px">
+        <span class="badge" style="background:${esc(job.brand_color || '#1F4E79')}22;color:${esc(job.brand_color || '#1F4E79')};font-weight:700">${esc(job.company)}</span>
+        <span class="muted" style="font-size:13px">${job.min_years ? job.min_years + ' años requeridos' : 'Sin mínimo'} · Meta: ${job.target_candidates || 5} cupos</span>
+      </div>
+
+      ${!u ? `
+        <div class="panel" style="background:var(--panel-alt);padding:12px;margin-bottom:14px;border:1px dashed var(--line)">
+          <div class="row" style="justify-content:space-between">
+            <span style="font-size:12px;color:var(--mute)">¿Ya tienes cuenta de candidato?</span>
+            <button type="button" class="btn ghost sm" id="ap-quick-login">Iniciar Sesión para 1 Clic</button>
+          </div>
+        </div>
+      ` : ''}
+
+      <form id="apply-form" class="stack">
+        <label>Tu nombre completo</label>
+        <input id="ap-name" required value="${esc(u?.full_name || '')}" placeholder="Ej. Ana María Pérez">
+
+        <label>Correo electrónico (recibirás confirmación)</label>
+        <input id="ap-email" type="email" required value="${esc(u?.email || '')}" placeholder="tu@correo.com">
+
+        <label>Teléfono de contacto</label>
+        <input id="ap-phone" value="${esc(u?.phone || '')}" placeholder="+57 300 123 4567">
+
+        ${u?.has_cv ? `
+          <div class="panel stack" style="background:var(--ok-soft);border:1px solid var(--ok);padding:14px;margin-top:10px">
+            <label style="margin:0;cursor:pointer;display:flex;align-items:center;gap:8px;font-weight:700;color:var(--ok)">
+              <input type="radio" name="ap-cv-mode" value="saved" checked style="width:auto">
+              <span>⚡ Usar mi CV guardado: <u>${esc(u.cv_file)}</u></span>
+            </label>
+            <label style="margin:0;cursor:pointer;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink)">
+              <input type="radio" name="ap-cv-mode" value="new" style="width:auto">
+              <span>Subir un CV diferente para esta vacante</span>
+            </label>
+            <div id="ap-new-file-box" style="display:none;margin-top:8px">
+              <input id="ap-file" type="file" accept=".pdf,.docx,.txt">
+            </div>
+          </div>
+        ` : `
+          <label>Adjunta tu CV (PDF, DOCX o TXT)</label>
+          <input id="ap-file" type="file" required accept=".pdf,.docx,.txt">
+        `}
+
+        <label style="display:flex;gap:8px;align-items:flex-start;margin-top:10px;cursor:pointer">
+          <input type="checkbox" id="ap-consent" required checked style="width:auto;margin-top:4px">
+          <span style="font-size:12px;color:var(--mute)">
+            Acepto el tratamiento de mis datos personales y autorizo a <b>${esc(job.company)}</b> a evaluar mi currículum con IA y contactarme por correo.
+          </span>
+        </label>
+
+        <div class="row" style="margin-top:16px;justify-content:flex-end">
+          <button type="button" class="btn ghost" onclick="closeModal()">Cancelar</button>
+          <button type="submit" class="btn" id="ap-submit">${u?.has_cv ? '⚡ Enviar en 1 Clic' : 'Enviar Postulación'}</button>
+        </div>
+      </form>
+    `);
+
+    $('#ap-quick-login')?.addEventListener('click', () => {
+      closeModal();
+      openCandidateLoginModal();
+    });
+
+    if (u?.has_cv) {
+      document.querySelectorAll('input[name="ap-cv-mode"]').forEach(r => {
+        r.onchange = () => {
+          const isNew = r.value === 'new' && r.checked;
+          $('#ap-new-file-box').style.display = isNew ? 'block' : 'none';
+          $('#ap-submit').textContent = isNew ? 'Enviar Postulación' : '⚡ Enviar en 1 Clic';
+        };
+      });
+    }
+
+    $('#apply-form').onsubmit = e => {
+      e.preventDefault();
+      run(async () => {
+        $('#ap-submit').textContent = 'Procesando postulación…';
+        $('#ap-submit').disabled = true;
+
+        const useSaved = u?.has_cv && document.querySelector('input[name="ap-cv-mode"]:checked')?.value === 'saved';
+
+        if (useSaved) {
+          // Postulación en 1 clic usando cuenta
+          const res = await candApi('/candidate-auth/apply/' + jobId, { method: 'POST' });
+          renderApplySuccessModal(job, res);
+        } else {
+          // Postulación con archivo nuevo
+          const file = $('#ap-file')?.files[0];
+          if (!file) {
+            $('#ap-submit').disabled = false;
+            return toast('Por favor selecciona tu archivo de CV', true);
+          }
+
+          const fd = new FormData();
+          fd.append('job_id', jobId);
+          fd.append('full_name', $('#ap-name').value);
+          fd.append('email', $('#ap-email').value);
+          fd.append('phone', $('#ap-phone').value);
+          fd.append('consent', 'true');
+          fd.append('file', file);
+
+          const r = await fetch('/public/apply', { method: 'POST', body: fd });
+          const j = await r.json();
+          if (!r.ok) throw new Error(j.detail || 'Error postulando');
+          renderApplySuccessModal(job, j);
+        }
+      });
+    };
+  });
+}
+
+function renderApplySuccessModal(job, res) {
+  openModal(`
+    <div style="text-align:center;padding:10px">
+      <div style="font-size:48px;margin-bottom:8px">🎉</div>
+      <h2>¡Postulación Enviada con Éxito!</h2>
+      <p class="muted" style="font-size:14px;margin-top:4px">
+        ${esc(res.message || 'Tu currículum ha sido enviado a la empresa.')}
+      </p>
+
+      <div class="panel stack" style="margin-top:18px;text-align:left;background:var(--panel-alt)">
+        <div class="row" style="gap:8px">
+          <span style="font-size:18px">📧</span>
+          <div>
+            <b>Notificaciones Automáticas:</b>
+            <div class="muted" style="font-size:12px">
+              • Hemos enviado un correo de confirmación a tu bandeja de entrada.<br>
+              • El equipo de reclutamiento de <b>${esc(job.company)}</b> recibió tu perfil para la vacante <b>${esc(job.title)}</b>.
+            </div>
+          </div>
+        </div>
+
+        ${res.coach_feedback ? `
+          <div style="border-top:1px solid var(--line);padding-top:12px;margin-top:8px">
+            <div class="row" style="justify-content:space-between">
+              <b>✨ Diagnóstico Preliminar de IA:</b>
+              <span class="badge" style="background:#7C3AED;color:#fff">${res.coach_feedback.overall_score || 85}/100</span>
+            </div>
+            <p style="font-size:13px;margin:6px 0">${esc(res.coach_feedback.optimized_summary_suggestion || '')}</p>
+            <div class="muted" style="font-size:12px">💡 ${esc(res.coach_feedback.improvement_tips?.[0] || 'Perfil compatible con los requisitos de la vacante.')}</div>
+          </div>
+        ` : ''}
+      </div>
+
+      <p style="margin-top:24px"><button class="btn" onclick="closeModal()">Continuar explorando</button></p>
+    </div>
+  `);
+}
+
+function candPostulacionesView() {
+  const box = $('#cand-content');
+  box.innerHTML = '<p class="muted" style="text-align:center">Cargando tu historial de postulaciones…</p>';
+
+  run(async () => {
+    const apps = await candApi('/candidate-auth/applications');
+
+    box.innerHTML = `
+      <div class="stack">
+        <div class="row" style="justify-content:space-between">
+          <div>
+            <h3>Mis Postulaciones (${apps.length})</h3>
+            <p class="muted" style="font-size:13px">Revisa el estado de tus procesos de selección y notificaciones enviadas.</p>
+          </div>
+          <button class="btn ghost sm" onclick="candVacantesView()">Explorar más vacantes</button>
+        </div>
+
+        ${apps.length ? `
+          <div class="stack" style="gap:12px">
+            ${apps.map(a => `
+              <div class="panel item-row" style="justify-content:space-between;align-items:flex-start">
+                <div class="grow">
+                  <div class="row" style="gap:8px;margin-bottom:4px">
+                    <span class="badge" style="background:${esc(a.brand_color || '#1F4E79')}22;color:${esc(a.brand_color || '#1F4E79')};font-weight:700">
+                      ${esc(a.company_name)}
+                    </span>
+                    <span class="badge ${esc(a.status)}">${esc(a.status.toUpperCase())}</span>
+                  </div>
+                  <h3 style="font-size:17px;margin:4px 0">${esc(a.job_title)}</h3>
+                  <div class="muted" style="font-size:12px">
+                    Postulado el: ${new Date(a.applied_at).toLocaleDateString()}
+                  </div>
+                  <div style="font-size:12px;color:var(--ok);margin-top:6px">
+                    ✔ Notificación enviada al equipo de selección y copia de confirmación enviada a tu correo.
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        ` : `
+          <div class="panel" style="text-align:center;padding:40px 20px">
+            <p class="muted" style="font-size:15px">Aún no te has postulado a ninguna vacante.</p>
+            <button class="btn" style="margin-top:12px" onclick="candVacantesView()">Ver Vacantes Abiertas</button>
+          </div>
+        `}
+      </div>
+    `;
+  });
+}
+
+function candPerfilView() {
+  const box = $('#cand-content');
+  const u = S.candUser;
+
+  box.innerHTML = `
+    <div class="grid2">
+      <!-- Datos personales y CV Base -->
+      <div class="panel stack">
+        <h3>👤 Mi Perfil de Candidato</h3>
+        <p class="muted" style="font-size:13px">Tus datos se usan para auto-completar postulaciones y permitir la aplicación en 1 clic.</p>
+
+        <form id="cand-profile-form" class="stack">
+          <label>Nombre completo</label>
+          <input id="cpf-name" value="${esc(u.full_name || '')}" required>
+
+          <label>Correo electrónico</label>
+          <input value="${esc(u.email)}" disabled style="opacity:0.7">
+
+          <label>Teléfono</label>
+          <input id="cpf-phone" value="${esc(u.phone || '')}" placeholder="+57 300 123 4567">
+
+          <label>Ubicación / Ciudad</label>
+          <input id="cpf-loc" value="${esc(u.location || '')}" placeholder="Bogotá, Colombia">
+
+          <label>Resumen profesional</label>
+          <textarea id="cpf-sum" placeholder="Breve descripción de tu perfil profesional...">${esc(u.summary || '')}</textarea>
+
+          <p style="margin-top:14px"><button class="btn" id="cpf-btn">Guardar Cambios</button></p>
+        </form>
+      </div>
+
+      <!-- CV Guardado y Procesamiento IA -->
+      <div class="panel stack">
+        <div class="row" style="justify-content:space-between">
+          <h3>📄 Mi Currículum Registrado</h3>
+          <span class="ai-pill">Auto-Parse IA</span>
+        </div>
+
+        ${u.has_cv ? `
+          <div class="panel" style="background:var(--ok-soft);border:1px solid var(--ok);padding:14px">
+            <div class="row" style="gap:10px">
+              <span style="font-size:24px">📎</span>
+              <div>
+                <b>${esc(u.cv_file)}</b>
+                <div class="muted" style="font-size:12px">Tu CV está listo y habilitado para postulación en 1 clic.</div>
+              </div>
+            </div>
+          </div>
+        ` : `
+          <div class="panel" style="background:var(--warn-soft);border:1px solid var(--warn);padding:14px">
+            <div class="muted" style="font-size:13px">
+              Aún no tienes un CV base guardado. Sube tu CV para que la IA extraiga tus habilidades y puedas postularte en 1 clic.
+            </div>
+          </div>
+        `}
+
+        <form id="cand-cv-upload-form" class="stack" style="margin-top:14px">
+          <h4>${u.has_cv ? 'Actualizar o reemplazar mi CV' : 'Subir mi CV'}</h4>
+          <input type="file" id="cpf-cv-file" required accept=".pdf,.docx,.txt">
+          <p><button class="btn ai-btn" id="cpf-cv-btn" style="width:100%">Subir y Procesar con IA</button></p>
+        </form>
+
+        ${u.skills?.length ? `
+          <div>
+            <h4 style="margin-bottom:6px">Habilidades detectadas en tu CV</h4>
+            <div>
+              ${u.skills.map(s => `<span class="chip ok">${esc(s)}</span>`).join('')}
+            </div>
+          </div>
+        ` : ''}
+      </div>
+    </div>
+  `;
+
+  $('#cand-profile-form').onsubmit = e => {
+    e.preventDefault();
+    run(async () => {
+      $('#cpf-btn').textContent = 'Guardando…';
+      $('#cpf-btn').disabled = true;
+      await candApi('/candidate-auth/me', {
+        method: 'PATCH',
+        json: {
+          full_name: $('#cpf-name').value,
+          phone: $('#cpf-phone').value,
+          location: $('#cpf-loc').value,
+          summary: $('#cpf-sum').value
+        }
+      });
+      S.candUser = await candApi('/candidate-auth/me');
+      toast('Perfil actualizado correctamente');
+      candPerfilView();
+    });
+  };
+
+  $('#cand-cv-upload-form').onsubmit = e => {
+    e.preventDefault();
+    const file = $('#cpf-cv-file').files[0];
+    if (!file) return toast('Selecciona un archivo de CV', true);
+
+    run(async () => {
+      $('#cpf-cv-btn').textContent = 'Extrayendo datos con IA…';
+      $('#cpf-cv-btn').disabled = true;
+
+      const fd = new FormData();
+      fd.append('file', file);
+
+      const r = await fetch('/candidate-auth/upload-cv', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + S.candToken },
+        body: fd
+      });
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.detail || 'Error procesando CV');
+
+      S.candUser = await candApi('/candidate-auth/me');
+      toast('¡CV procesado y vinculado exitosamente!');
+      candPerfilView();
+    });
+  };
+}
+
+function candCoachView() {
+  const box = $('#cand-content');
+  box.innerHTML = `
+    <div class="grid2">
+      <div class="panel stack">
+        <h3>✨ Entrenador de CV con IA</h3>
+        <p class="muted" style="font-size:13px">
+          Sube tu currículum para recibir una puntuación de impacto, fortalezas y recomendaciones paso a paso para pasar los filtros de selección.
+        </p>
+
+        <label>Sube tu archivo (PDF, DOCX o TXT)</label>
+        <input type="file" id="coach-file" accept=".pdf,.docx,.txt">
+
+        <label>O pega el texto de tu currículum aquí</label>
+        <textarea id="coach-text" placeholder="Pega aquí tu perfil, experiencia laboral y educación..." style="min-height:160px"></textarea>
+
+        <label>¿A qué vacante te gustaría postularte? (Opcional)</label>
+        <select id="coach-job-select">
+          <option value="">Evaluación general (Cualquier puesto)</option>
+        </select>
+
+        <p><button class="btn ai-btn" id="btn-eval-coach" style="width:100%">Analizar mi CV con IA</button></p>
+      </div>
+
+      <div class="panel stack" id="coach-results">
+        <h3>Resultados del Diagnóstico</h3>
+        <p class="muted">Sube tu CV o pega el texto a la izquierda y presiona "Analizar mi CV con IA" para ver el informe aquí.</p>
+      </div>
+    </div>
+  `;
+
+  run(async () => {
+    const jobs = await api('/public/jobs');
+    const sel = $('#coach-job-select');
+    jobs.forEach(j => {
+      const opt = document.createElement('option');
+      opt.value = j.id;
+      opt.textContent = `${j.company} — ${j.title}`;
+      sel.append(opt);
+    });
+  });
+
+  $('#btn-eval-coach').onclick = () => {
+    const file = $('#coach-file').files[0];
+    const text = $('#coach-text').value.trim();
+    if (!file && text.length < 20) {
+      return toast('Por favor sube un archivo o ingresa al menos unas líneas de texto.', true);
+    }
+
+    run(async () => {
+      $('#btn-eval-coach').textContent = 'Analizando con IA…';
+      $('#btn-eval-coach').disabled = true;
+
+      const fd = new FormData();
+      if (file) fd.append('file', file);
+      if (text) fd.append('cv_text', text);
+      const jid = $('#coach-job-select').value;
+      if (jid) fd.append('job_id', jid);
+
+      const r = await fetch('/public/coach', { method: 'POST', body: fd });
+      const data = await r.json();
+      $('#btn-eval-coach').textContent = 'Analizar mi CV con IA';
+      $('#btn-eval-coach').disabled = false;
+
+      if (!r.ok) throw new Error(data.detail || 'Error evaluando');
+
+      const resBox = $('#coach-results');
+      resBox.innerHTML = `
+        <div class="stack">
+          <div class="row" style="justify-content:space-between">
+            <span class="ai-pill">✨ Reporte de Impacto</span>
+            <div class="row">
+              <span class="muted" style="font-size:13px">Puntuación:</span>
+              <span class="score-circle" style="color:#7C3AED">${data.overall_score || 75}/100</span>
+            </div>
+          </div>
+
+          ${data.score_breakdown ? `
+            <div class="grid4" style="gap:8px">
+              <div style="background:var(--panel-alt);padding:8px;border-radius:6px;text-align:center">
+                <div style="font-size:11px" class="muted">Claridad</div>
+                <b>${data.score_breakdown.clarity}%</b>
+              </div>
+              <div style="background:var(--panel-alt);padding:8px;border-radius:6px;text-align:center">
+                <div style="font-size:11px" class="muted">Métricas</div>
+                <b>${data.score_breakdown.metrics_impact}%</b>
+              </div>
+              <div style="background:var(--panel-alt);padding:8px;border-radius:6px;text-align:center">
+                <div style="font-size:11px" class="muted">Habilidades</div>
+                <b>${data.score_breakdown.skills}%</b>
+              </div>
+              <div style="background:var(--panel-alt);padding:8px;border-radius:6px;text-align:center">
+                <div style="font-size:11px" class="muted">Estructura</div>
+                <b>${data.score_breakdown.structure}%</b>
+              </div>
+            </div>
+          ` : ''}
+
+          <div>
+            <h4>Lo mejor de tu perfil</h4>
+            <ul style="padding-left:18px;margin:6px 0;font-size:13px;color:var(--ok)">
+              ${(data.strengths || []).map(s => `<li>${esc(s)}</li>`).join('')}
+            </ul>
+          </div>
+
+          <div>
+            <h4>Recomendaciones Accionables de Mejora</h4>
+            <ul style="padding-left:18px;margin:6px 0;font-size:13px">
+              ${(data.improvement_tips || []).map(s => `<li>${esc(s)}</li>`).join('')}
+            </ul>
+          </div>
+
+          ${data.keywords_to_add?.length ? `
+            <div>
+              <h4>Palabras Clave Recomendadas</h4>
+              <div style="margin-top:6px">
+                ${data.keywords_to_add.map(k => `<span class="chip ok">${esc(k)}</span>`).join('')}
+              </div>
+            </div>
+          ` : ''}
+
+          ${data.optimized_summary_suggestion ? `
+            <div class="ai-box">
+              <h4>Propuesta de Resumen Profesional Optimizado</h4>
+              <p style="margin:6px 0 0;font-size:13px">${esc(data.optimized_summary_suggestion)}</p>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    });
+  };
+}
+
+/* ==========================================================
+   PORTAL DE UNIVERSIDADES & SEMILLERO ACADÉMICO
+========================================================== */
+function renderPortalUniversidades() {
+  if (S.uni) {
+    $('#topbar-user').innerHTML = `
+      <div class="row" style="gap:8px">
+        <span class="muted" style="font-size:13px">🎓 <b>${esc(S.uni.name)}</b></span>
+        <span class="badge uni">Institución Verificada</span>
+      </div>
+      <button class="btn ghost sm" id="uni-btn-logout">Salir</button>
+      <button class="btn ghost sm" id="uni-to-empresa">Modo Empresa</button>
+    `;
+    $('#uni-btn-logout').onclick = uniLogout;
+  } else {
+    $('#topbar-user').innerHTML = `
+      <div class="row" style="gap:8px">
+        <button class="btn sm" id="uni-btn-login">🔑 Ingreso Universidad</button>
+        <button class="btn ghost sm" id="uni-btn-register">📝 Registrar Universidad</button>
+        <button class="btn ghost sm" id="uni-to-empresa">Modo Empresa</button>
+      </div>
+    `;
+    $('#uni-btn-login').onclick = openUniversityLoginModal;
+    $('#uni-btn-register').onclick = openUniversityRegisterModal;
+  }
+  $('#uni-to-empresa').onclick = () => switchMode('empresa');
+
+  const app = $('#app');
+
+  if (!S.uni) {
+    // Vista no autenticada de Universidad (Presentación y Demo rápida)
+    app.innerHTML = `
+      <div id="shell-candidato">
+        <div class="hero-box" style="background:linear-gradient(135deg, rgba(0, 51, 102, 0.08) 0%, rgba(31, 78, 121, 0.06) 100%)">
+          <span class="badge uni" style="font-size:13px;padding:4px 12px;margin-bottom:12px">🎓 Portal de Universidades & Empleabilidad</span>
+          <h1 style="font-size:32px;margin:8px 0">Conecta el talento de tu universidad con las mejores empresas</h1>
+          <p class="muted" style="max-width:680px;margin:0 auto 20px">
+            Inscribe a tus estudiantes destacados, publica sus notas y promedios académicos certificados y ponlos en el radar de empresas líderes como <b>Mercado Libre, Rappi, Globant y Nubank</b>.
+          </p>
+          <div class="row" style="justify-content:center;gap:12px">
+            <button class="btn" id="hero-uni-login">🔑 Ingresar a mi Universidad</button>
+            <button class="btn ghost" id="hero-uni-reg">📝 Registrar mi Universidad</button>
+          </div>
+
+          <div style="margin-top:24px;border-top:1px solid var(--line);padding-top:18px">
+            <b style="font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:0.5px">Prueba rápida con una universidad aliada:</b>
+            <div class="row" style="justify-content:center;gap:8px;margin-top:10px">
+              <button class="chip on" id="demo-uniandes">🏛️ UniAndes (Colombia)</button>
+              <button class="chip on" id="demo-unal">🏛️ UNAL (Colombia)</button>
+              <button class="chip on" id="demo-tec">🏛️ Tec de Monterrey (México)</button>
+              <button class="chip on" id="demo-uba">🏛️ UBA (Argentina)</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Muestra de estudiantes avalados -->
+        <div class="stack" style="margin-top:20px">
+          <div class="row" style="justify-content:space-between">
+            <h3>Estudiantes Universitarios Destacados en CVFlow</h3>
+            <span class="muted" style="font-size:13px">Notas y desempeño avalado</span>
+          </div>
+          <div id="public-uni-students-grid" class="grid2">
+            <p class="muted">Cargando semillero universitario…</p>
+          </div>
+        </div>
+      </div>
+    `;
+
+    $('#hero-uni-login').onclick = openUniversityLoginModal;
+    $('#hero-uni-reg').onclick = openUniversityRegisterModal;
+
+    const quickLogin = async (email, pass) => {
+      run(async () => {
+        const resp = await uniApi('/universities/login', {
+          method: 'POST',
+          json: { contact_email: email, password: pass }
+        });
+        S.uniToken = resp.access_token;
+        localStorage.setItem('cvflow_uni_t', S.uniToken);
+        S.uni = await uniApi('/universities/me');
+        toast(`¡Bienvenido(a) a ${S.uni.name}!`);
+        renderPortalUniversidades();
+      });
+    };
+
+    $('#demo-uniandes').onclick = () => quickLogin('empleabilidad@uniandes.edu.co', 'password123');
+    $('#demo-unal').onclick = () => quickLogin('egresados@unal.edu.co', 'password123');
+    $('#demo-tec').onclick = () => quickLogin('vinculacion@tec.mx', 'password123');
+    $('#demo-uba').onclick = () => quickLogin('empleo@uba.ar', 'password123');
+
+    // Cargar muestra pública
+    run(async () => {
+      const showcase = await api('/universities/students/showcase');
+      const grid = $('#public-uni-students-grid');
+      grid.innerHTML = showcase.map(s => `
+        <div class="panel stack" style="border-top:4px solid ${esc(s.university_brand_color || '#003366')}">
+          <div class="row" style="justify-content:space-between">
+            <span class="badge uni">🎓 ${esc(s.university_name)}</span>
+            <span class="badge gpa">⭐ ${s.gpa} / ${s.gpa_scale}</span>
+          </div>
+          <h3 style="font-size:18px">${esc(s.full_name)}</h3>
+          <div class="muted" style="font-size:13px">
+            <b>${esc(s.degree)}</b> · Semestre ${s.semester} ${s.ranking_top_percent ? `<span class="badge" style="background:#EEF2FF;color:#4F46E5;font-size:11px">Top ${s.ranking_top_percent}%</span>` : ''}
+          </div>
+          <p style="font-size:13px;color:var(--ink);margin:4px 0">${esc(s.summary || '')}</p>
+          <div>${(s.skills || []).map(sk => `<span class="chip ok">${esc(sk)}</span>`).join('')}</div>
+        </div>
+      `).join('');
+    });
+
+    return;
+  }
+
+  // Vista Autenticada de la Universidad
+  app.innerHTML = `
+    <div id="shell-candidato" style="max-width:1200px">
+      <!-- Banner Universidad -->
+      <div class="panel stack" style="background:var(--panel-alt);border-top:5px solid ${esc(S.uni.brand_color || '#003366')}">
+        <div class="row" style="justify-content:space-between;align-items:flex-start">
+          <div>
+            <div class="row" style="gap:8px;margin-bottom:6px">
+              <span class="badge uni" style="font-size:14px">🎓 ${esc(S.uni.name)}</span>
+              <span class="badge" style="background:#ECFDF5;color:#059669">✔ Verificada Oficialmente</span>
+            </div>
+            <p class="muted" style="font-size:13px;margin:0 0 4px">${esc(S.uni.description || 'Institución de Educación Superior')}</p>
+            <div class="muted" style="font-size:12px">País: <b>${esc(S.uni.country)}</b> · Contacto: <b>${esc(S.uni.contact_email)}</b></div>
+          </div>
+          <button class="btn" id="btn-enroll-student">➕ Inscribir Estudiante con Notas</button>
+        </div>
+
+        <!-- KPIs Institucionales -->
+        <div class="grid3" style="margin-top:14px">
+          <div class="kpi-card">
+            <span class="kpi-label">Estudiantes Inscritos</span>
+            <span class="kpi-val" id="uni-total-st">${S.uni.total_students || 0}</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Promedio de Notas General</span>
+            <span class="kpi-val" style="color:var(--ok)">${S.uni.average_gpa || 0} / 5.0</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Programas / Carreras</span>
+            <span class="kpi-val" style="color:var(--accent)">${(S.uni.degrees || []).length}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabla y Lista de Estudiantes de la Universidad -->
+      <div class="stack" style="margin-top:24px">
+        <div class="row" style="justify-content:space-between">
+          <h3>Mis Estudiantes Certificados</h3>
+          <input id="uni-search-st" placeholder="Buscar por nombre, carrera o habilidad..." style="max-width:320px">
+        </div>
+
+        <div id="uni-students-list" class="stack" style="gap:14px">
+          <p class="muted">Cargando lista de estudiantes…</p>
+        </div>
+      </div>
+    </div>
+  `;
+
+  $('#btn-enroll-student').onclick = openEnrollStudentModal;
+
+  // Cargar estudiantes de la universidad
+  run(async () => {
+    const students = await uniApi('/universities/my-students');
+    const container = $('#uni-students-list');
+
+    const renderList = (arr) => {
+      container.innerHTML = arr.length ? arr.map(s => `
+        <div class="panel item-row" style="justify-content:space-between;align-items:flex-start">
+          <div class="grow">
+            <div class="row" style="gap:10px;margin-bottom:4px">
+              <h3 style="font-size:18px">${esc(s.full_name)}</h3>
+              <span class="badge gpa">⭐ Notas: ${s.gpa} / ${s.gpa_scale}</span>
+              ${s.ranking_top_percent ? `<span class="badge" style="background:#EEF2FF;color:#4F46E5;font-weight:700">Top ${s.ranking_top_percent}%</span>` : ''}
+              <span class="badge ${esc(s.status)}">${esc(s.status.toUpperCase())}</span>
+            </div>
+            
+            <div class="muted" style="font-size:13px;margin-bottom:8px">
+              <b>${esc(s.degree)}</b> · Semestre ${s.semester} · Correo: ${esc(s.email)} ${s.phone ? `· Tel: ${esc(s.phone)}` : ''}
+            </div>
+
+            ${(s.academic_honors || []).length ? `
+              <div style="margin-bottom:8px">
+                ${s.academic_honors.map(h => `<span class="badge honor">🏆 ${esc(h)}</span>`).join('')}
+              </div>
+            ` : ''}
+
+            <p style="font-size:13px;color:var(--ink);margin:4px 0 8px;line-height:1.5">${esc(s.summary || '')}</p>
+
+            ${(s.projects || []).length ? `
+              <div style="font-size:12px;margin-bottom:8px;background:var(--panel-alt);padding:6px 10px;border-radius:6px">
+                <b>Proyectos de grado / destacados:</b> ${esc(s.projects.join(' · '))}
+              </div>
+            ` : ''}
+
+            <div style="margin-top:6px">
+              ${(s.skills || []).map(sk => `<span class="chip ok">${esc(sk)}</span>`).join('')}
+              ${s.has_cv ? `<span class="badge" style="background:#ECFDF5;color:#059669;font-size:11px">📄 CV: ${esc(s.cv_filename)}</span>` : '<span class="badge" style="background:#FFFBEB;color:#D97706;font-size:11px">⚠️ Sin CV adjunto</span>'}
+            </div>
+          </div>
+
+          <div class="stack" style="gap:8px;min-width:140px;align-items:flex-end">
+            <button class="btn sm ghost" data-upload-cv="${s.id}">📎 ${s.has_cv ? 'Cambiar CV' : 'Subir CV'}</button>
+            <button class="btn sm ghost" data-edit-st="${s.id}">✏️ Editar Notas</button>
+            <button class="btn sm danger" data-del-st="${s.id}">🗑️ Eliminar</button>
+          </div>
+        </div>
+      `).join('') : '<p class="muted">Aún no has inscrito estudiantes. Presiona "Inscribir Estudiante con Notas" para empezar.</p>';
+
+      container.querySelectorAll('[data-upload-cv]').forEach(b => {
+        b.onclick = () => openStudentUploadCVModal(+b.dataset.uploadCv);
+      });
+      container.querySelectorAll('[data-edit-st]').forEach(b => {
+        const found = students.find(x => x.id === +b.dataset.editSt);
+        if (found) b.onclick = () => openStudentEditModal(found);
+      });
+      container.querySelectorAll('[data-del-st]').forEach(b => {
+        b.onclick = () => {
+          if (confirm('¿Deseas eliminar a este estudiante del semillero universitario?')) {
+            run(async () => {
+              await uniApi(`/universities/students/${b.dataset.delSt}`, { method: 'DELETE' });
+              toast('Estudiante eliminado');
+              S.uni = await uniApi('/universities/me');
+              renderPortalUniversidades();
+            });
+          }
+        };
+      });
+    };
+
+    renderList(students);
+
+    $('#uni-search-st').oninput = debounce(e => {
+      const q = e.target.value.toLowerCase().trim();
+      const filtered = students.filter(s =>
+        s.full_name.toLowerCase().includes(q) ||
+        s.degree.toLowerCase().includes(q) ||
+        (s.skills || []).some(k => k.toLowerCase().includes(q))
+      );
+      renderList(filtered);
+    });
+  });
+}
+
+function openUniversityLoginModal() {
+  openModal(`
+    <h3>Ingreso para Universidades</h3>
+    <p class="muted">Accede al portal de tu institución para certificar y gestionar a tus estudiantes.</p>
+    <form id="uni-login-form" class="stack" style="margin-top:16px">
+      <label>Correo institucional de contacto</label>
+      <input id="ulf-email" type="email" required autocomplete="username" placeholder="empleabilidad@universidad.edu">
+      <label>Contraseña</label>
+      <input id="ulf-pass" type="password" required autocomplete="current-password" placeholder="Tu contraseña">
+      <div style="margin-top:18px">
+        <button class="btn" style="width:100%" id="ulf-btn">Ingresar al Portal Universitario</button>
+      </div>
+      <div class="row" style="margin-top:14px;justify-content:space-between">
+        <a href="#" id="ulf-to-reg" class="muted" style="font-size:13px">¿Nueva institución? Registrarse</a>
+      </div>
+    </form>
+  `);
+
+  $('#ulf-to-reg').onclick = e => { e.preventDefault(); openUniversityRegisterModal(); };
+  $('#uni-login-form').onsubmit = e => {
+    e.preventDefault();
+    run(async () => {
+      $('#ulf-btn').textContent = 'Ingresando…';
+      $('#ulf-btn').disabled = true;
+      const resp = await uniApi('/universities/login', {
+        method: 'POST',
+        json: { contact_email: $('#ulf-email').value, password: $('#ulf-pass').value }
+      });
+      S.uniToken = resp.access_token;
+      localStorage.setItem('cvflow_uni_t', S.uniToken);
+      S.uni = await uniApi('/universities/me');
+      closeModal();
+      toast(`¡Bienvenido(a) a ${S.uni.name}!`);
+      renderPortalUniversidades();
+    });
+  };
+}
+
+function openUniversityRegisterModal() {
+  openModal(`
+    <h3>Registro de Institución Universitaria</h3>
+    <p class="muted">Crea el espacio para que tu universidad certifique a sus mejores talentos ante empresas de tecnología.</p>
+    <form id="uni-reg-form" class="stack" style="margin-top:16px">
+      <label>Nombre oficial de la Universidad</label>
+      <input id="urf-name" required placeholder="Ej. Universidad de los Andes">
+      <div class="grid2" style="gap:10px">
+        <div>
+          <label>Sigla / Código</label>
+          <input id="urf-code" placeholder="UNIANDES">
+        </div>
+        <div>
+          <label>País</label>
+          <input id="urf-country" required value="Colombia">
+        </div>
+      </div>
+      <label>Correo oficial de empleabilidad o egresados</label>
+      <input id="urf-email" type="email" required placeholder="empleabilidad@universidad.edu">
+      <label>Contraseña (mínimo 6 caracteres)</label>
+      <input id="urf-pass" type="password" required minlength="6" placeholder="******">
+      <label>Breve descripción o misión de la institución</label>
+      <textarea id="urf-desc" placeholder="Universidad acreditada en alta calidad..."></textarea>
+      <div style="margin-top:18px">
+        <button class="btn" style="width:100%" id="urf-btn">Registrar Universidad</button>
+      </div>
+      <p style="text-align:center;margin:12px 0 0">
+        <a href="#" id="urf-to-login" class="muted" style="font-size:13px">¿Ya tienes cuenta? Iniciar Sesión</a>
+      </p>
+    </form>
+  `);
+
+  $('#urf-to-login').onclick = e => { e.preventDefault(); openUniversityLoginModal(); };
+  $('#uni-reg-form').onsubmit = e => {
+    e.preventDefault();
+    run(async () => {
+      $('#urf-btn').textContent = 'Registrando…';
+      $('#urf-btn').disabled = true;
+      const resp = await uniApi('/universities/register', {
+        method: 'POST',
+        json: {
+          name: $('#urf-name').value,
+          code: $('#urf-code').value,
+          country: $('#urf-country').value,
+          contact_email: $('#urf-email').value,
+          password: $('#urf-pass').value,
+          description: $('#urf-desc').value
+        }
+      });
+      S.uniToken = resp.access_token;
+      localStorage.setItem('cvflow_uni_t', S.uniToken);
+      S.uni = await uniApi('/universities/me');
+      closeModal();
+      toast(`¡Universidad ${S.uni.name} registrada exitosamente!`);
+      renderPortalUniversidades();
+    });
+  };
+}
+
+function openEnrollStudentModal() {
+  openModal(`
+    <h3>➕ Inscribir Estudiante con Desempeño Certificado</h3>
+    <p class="muted">Registra a tu estudiante para que las empresas conozcan su rendimiento académico y notas avaladas.</p>
+    <form id="enroll-st-form" class="stack" style="margin-top:16px">
+      <label>Nombre completo del estudiante</label>
+      <input id="esf-name" required placeholder="Ej. Valentina Silva Castro">
+      
+      <div class="grid2" style="gap:10px">
+        <div>
+          <label>Correo institucional</label>
+          <input id="esf-email" type="email" required placeholder="estudiante@universidad.edu">
+        </div>
+        <div>
+          <label>Teléfono de contacto</label>
+          <input id="esf-phone" placeholder="+57 300 123 4567">
+        </div>
+      </div>
+
+      <div class="grid2" style="gap:10px">
+        <div>
+          <label>Carrera / Titulación</label>
+          <input id="esf-degree" required placeholder="Ej. Ingeniería de Sistemas">
+        </div>
+        <div>
+          <label>Semestre actual o Egresado</label>
+          <input id="esf-sem" type="number" min="1" max="12" value="10">
+        </div>
+      </div>
+
+      <div class="grid3" style="gap:10px">
+        <div>
+          <label>Promedio de Notas (GPA)</label>
+          <input id="esf-gpa" type="number" step="0.01" min="0" value="4.8">
+        </div>
+        <div>
+          <label>Escala de Notas</label>
+          <select id="esf-scale">
+            <option value="5.0">Escala 5.0 (Colombia)</option>
+            <option value="100">Escala 100 (México / Int)</option>
+            <option value="10.0">Escala 10.0 (Argentina / Esp)</option>
+            <option value="4.0">Escala 4.0 (EEUU)</option>
+          </select>
+        </div>
+        <div>
+          <label>Percentil de la Promoción</label>
+          <input id="esf-top" type="number" min="1" max="50" placeholder="Ej. 5 (Top 5%)" value="5">
+        </div>
+      </div>
+
+      <label>Distinciones académicas (separadas por coma)</label>
+      <input id="esf-honors" placeholder="Matrícula de Honor, Beca a la Excelencia, Mejor promedio semestral">
+
+      <label>Habilidades técnicas (separadas por coma)</label>
+      <input id="esf-skills" placeholder="python, fastapi, docker, machine learning, sql">
+
+      <label>Proyectos destacados o tesis (separados por coma)</label>
+      <input id="esf-proj" placeholder="API de alta concurrencia, Modelo predictivo de tráfico">
+
+      <label>Resumen del perfil y recomendación institucional</label>
+      <textarea id="esf-sum" placeholder="Estudiante con alto desempeño académico y solvencia en resolución de retos..."></textarea>
+
+      <div class="row" style="margin-top:18px;justify-content:flex-end">
+        <button type="button" class="btn ghost" onclick="closeModal()">Cancelar</button>
+        <button type="submit" class="btn" id="esf-btn">Inscribir y Certificar Notas</button>
+      </div>
+    </form>
+  `);
+
+  $('#enroll-st-form').onsubmit = e => {
+    e.preventDefault();
+    run(async () => {
+      $('#esf-btn').textContent = 'Inscribiendo…';
+      $('#esf-btn').disabled = true;
+
+      await uniApi('/universities/students', {
+        method: 'POST',
+        json: {
+          full_name: $('#esf-name').value,
+          email: $('#esf-email').value,
+          phone: $('#esf-phone').value,
+          degree: $('#esf-degree').value,
+          semester: +$('#esf-sem').value || 10,
+          gpa: +$('#esf-gpa').value || 4.5,
+          gpa_scale: $('#esf-scale').value,
+          ranking_top_percent: +$('#esf-top').value || 10,
+          academic_honors: $('#esf-honors').value.split(',').map(s => s.trim()).filter(Boolean),
+          skills: $('#esf-skills').value.split(',').map(s => s.trim().toLowerCase()).filter(Boolean),
+          projects: $('#esf-proj').value.split(',').map(s => s.trim()).filter(Boolean),
+          summary: $('#esf-sum').value
+        }
+      });
+
+      closeModal();
+      toast('¡Estudiante inscrito y certificado con éxito!');
+      S.uni = await uniApi('/universities/me');
+      renderPortalUniversidades();
+    });
+  };
+}
+
+function openStudentEditModal(s) {
+  openModal(`
+    <h3>✏️ Actualizar Notas y Perfil de ${esc(s.full_name)}</h3>
+    <form id="edit-st-form" class="stack" style="margin-top:16px">
+      <div class="grid2" style="gap:10px">
+        <div>
+          <label>Promedio de Notas (GPA)</label>
+          <input id="est-gpa" type="number" step="0.01" value="${s.gpa}" required>
+        </div>
+        <div>
+          <label>Percentil de la Promoción</label>
+          <input id="est-top" type="number" value="${s.ranking_top_percent || 5}">
+        </div>
+      </div>
+      <label>Carrera / Titulación</label>
+      <input id="est-degree" value="${esc(s.degree)}" required>
+      <label>Estado actual</label>
+      <select id="est-status">
+        <option value="disponible" ${s.status === 'disponible' ? 'selected' : ''}>Disponible para ofertas</option>
+        <option value="en_pasantia" ${s.status === 'en_pasantia' ? 'selected' : ''}>En pasantía actual</option>
+        <option value="contratado" ${s.status === 'contratado' ? 'selected' : ''}>Contratado</option>
+      </select>
+      <label>Distinciones académicas (separadas por coma)</label>
+      <input id="est-honors" value="${esc((s.academic_honors || []).join(', '))}">
+      <label>Habilidades técnicas (separadas por coma)</label>
+      <input id="est-skills" value="${esc((s.skills || []).join(', '))}">
+      <label>Resumen / Notas de recomendación</label>
+      <textarea id="est-sum">${esc(s.summary || '')}</textarea>
+      <div class="row" style="margin-top:16px;justify-content:flex-end">
+        <button type="button" class="btn ghost" onclick="closeModal()">Cancelar</button>
+        <button type="submit" class="btn" id="est-btn">Guardar Cambios</button>
+      </div>
+    </form>
+  `);
+
+  $('#edit-st-form').onsubmit = e => {
+    e.preventDefault();
+    run(async () => {
+      $('#est-btn').textContent = 'Guardando…';
+      $('#est-btn').disabled = true;
+      await uniApi(`/universities/students/${s.id}`, {
+        method: 'PATCH',
+        json: {
+          gpa: +$('#est-gpa').value,
+          ranking_top_percent: +$('#est-top').value,
+          degree: $('#est-degree').value,
+          status: $('#est-status').value,
+          academic_honors: $('#est-honors').value.split(',').map(x => x.trim()).filter(Boolean),
+          skills: $('#est-skills').value.split(',').map(x => x.trim().toLowerCase()).filter(Boolean),
+          summary: $('#est-sum').value
+        }
+      });
+      closeModal();
+      toast('Notas del estudiante actualizadas');
+      S.uni = await uniApi('/universities/me');
+      renderPortalUniversidades();
+    });
+  };
+}
+
+function openStudentUploadCVModal(studentId) {
+  openModal(`
+    <h3>📎 Adjuntar CV del Estudiante</h3>
+    <p class="muted">Sube el currículum en formato PDF o DOCX. La IA procesará y extraerá automáticamente sus habilidades.</p>
+    <form id="cv-st-form" class="stack" style="margin-top:16px">
+      <input type="file" id="cv-st-file" required accept=".pdf,.docx,.txt">
+      <div class="row" style="margin-top:16px;justify-content:flex-end">
+        <button type="button" class="btn ghost" onclick="closeModal()">Cancelar</button>
+        <button type="submit" class="btn ai-btn" id="cv-st-btn">Subir y Procesar con IA</button>
+      </div>
+    </form>
+  `);
+
+  $('#cv-st-form').onsubmit = e => {
+    e.preventDefault();
+    const file = $('#cv-st-file').files[0];
+    if (!file) return toast('Selecciona un archivo', true);
+
+    run(async () => {
+      $('#cv-st-btn').textContent = 'Subiendo…';
+      $('#cv-st-btn').disabled = true;
+
+      const fd = new FormData();
+      fd.append('file', file);
+
+      const r = await fetch(`/universities/students/${studentId}/cv`, {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + S.uniToken },
+        body: fd
+      });
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.detail || 'Error subiendo CV');
+
+      closeModal();
+      toast('¡CV vinculado exitosamente al estudiante!');
+      renderPortalUniversidades();
+    });
+  };
+}
+
+/* ==========================================================
+   INICIALIZACIÓN
+========================================================== */
+async function boot() {
+  if (S.mode === 'universidad') {
+    if (S.uniToken && !S.uni) {
+      try {
+        S.uni = await uniApi('/universities/me');
+      } catch {
+        localStorage.removeItem('cvflow_uni_t');
+        S.uniToken = null;
+        S.uni = null;
+      }
+    }
+    renderPortalUniversidades();
+    return;
+  }
+
+  if (S.mode === 'candidato') {
+    if (S.candToken && !S.candUser) {
+      try {
+        S.candUser = await candApi('/candidate-auth/me');
+      } catch {
+        localStorage.removeItem('cvflow_cand_t');
+        S.candToken = null;
+        S.candUser = null;
+      }
+    }
+    renderPortalCandidatos();
+    return;
+  }
+
+  // Modo Empresa
+  if (!S.token) return authView();
+  try {
+    S.me = await api('/auth/me');
+    brand(S.me.brand_color);
+    $('#co-tag').textContent = S.me.company;
+    go('resumen');
+  } catch {
+    logout();
+  }
+}
+
 boot();
 </script>
 </body>

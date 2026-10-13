@@ -1,6 +1,6 @@
 """Convierte texto de CV en un perfil estructurado.
 
-Estrategia: si hay ANTHROPIC_API_KEY se usa un LLM (mejor calidad);
+Estrategia: si hay una API Key configurada (Gemini, OpenAI o Anthropic) se usa un LLM;
 si no, o si falla, se usa un parser heurístico que funciona sin internet.
 """
 import json
@@ -96,26 +96,17 @@ CV:
 """
 
 
-def llm_parse(text: str) -> dict:
-    import anthropic
-    client = anthropic.Anthropic(api_key=settings.anthropic_api_key)
-    msg = client.messages.create(
-        model=settings.llm_model, max_tokens=2000,
-        messages=[{"role": "user", "content": LLM_PROMPT + text[:20000]}],
-    )
-    raw = "".join(b.text for b in msg.content if getattr(b, "type", "") == "text")
-    raw = re.sub(r"^```(?:json)?|```$", "", raw.strip(), flags=re.M).strip()
-    return json.loads(raw)
-
-
 def parse_cv(text: str) -> dict:
-    if settings.anthropic_api_key:
+    from .ai import call_llm_json, get_active_provider
+    prov, _, _ = get_active_provider()
+    if prov != "local":
         try:
-            data = llm_parse(text)
-            base = heuristic_parse(text)
-            for k, v in base.items():  # completa lo que el LLM no devolvió
-                data.setdefault(k, v)
-            return data
+            data = call_llm_json(LLM_PROMPT + text[:15000], "Eres un extractor de datos de CV de alta precisión.")
+            if isinstance(data, dict):
+                base = heuristic_parse(text)
+                for k, v in base.items():
+                    data.setdefault(k, v)
+                return data
         except Exception:
             pass
     return heuristic_parse(text)

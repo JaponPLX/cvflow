@@ -1,0 +1,17 @@
+Carlos Mendoza
+carlos@test.com
++34 600 123 456
+Madrid, España
+
+Perfil
+Desarrollador backend con 4 años de experiencia en arquitecturas de microservicios con Python, FastAPI y PostgreSQL.
+
+Experiencia
+2020 - 2024 Ingeniero de Software en TechSolutions. Desarrollo de APIs con FastAPI, Docker, Kubernetes y AWS.
+2018 - 2020 Desarrollador Junior en AppDev. Python y Git.
+
+Educación
+Grado en Ingeniería Informática, Universidad Politécnica de Madrid, 2018
+
+Habilidades
+python, fastapi, sql, docker, kubernetes, aws, git

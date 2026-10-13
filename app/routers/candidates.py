@@ -45,9 +45,26 @@ async def upload_cv(file: UploadFile = File(...), consent: bool = Query(False),
     with open(path, "wb") as f:
         f.write(data)
 
-    cand = Candidate(tenant_id=user.tenant_id, raw_text=text, source_file=path,
-                     consent=int(consent), **{k: v for k, v in parsed.items()
-                                              if k in CandidateOut.model_fields and k not in ("id", "created_at")})
+    from ..services.ai import analyze_candidate_profile
+    ai_profile = analyze_candidate_profile({
+        "full_name": parsed.get("full_name", ""),
+        "years_experience": parsed.get("years_experience", 0),
+        "skills": parsed.get("skills", []),
+        "summary": parsed.get("summary", ""),
+        "experience": parsed.get("experience", []),
+        "education": parsed.get("education", []),
+    })
+
+    cand = Candidate(
+        tenant_id=user.tenant_id,
+        raw_text=text,
+        source_file=path,
+        consent=int(consent),
+        status="nuevo",
+        ai_analysis=ai_profile,
+        **{k: v for k, v in parsed.items()
+           if k in CandidateOut.model_fields and k not in ("id", "created_at", "status", "ai_analysis", "notes")}
+    )
     db.add(cand)
     db.commit()
     db.refresh(cand)
@@ -57,10 +74,15 @@ async def upload_cv(file: UploadFile = File(...), consent: bool = Query(False),
 
 @router.get("", response_model=list[CandidateOut])
 def list_candidates(q: str = "", skill: str = "", min_years: float = 0,
+                    status: str = "", job_id: int = 0,
                     limit: int = Query(50, le=200), offset: int = 0,
                     db: Session = Depends(get_db), user: User = Depends(current_user)):
     stmt = select(Candidate).where(Candidate.tenant_id == user.tenant_id,
                                    Candidate.years_experience >= min_years)
+    if status:
+        stmt = stmt.where(Candidate.status == status)
+    if job_id:
+        stmt = stmt.where(Candidate.applied_job_id == job_id)
     if q:
         like = f"%{q}%"
         stmt = stmt.where(or_(Candidate.full_name.ilike(like), Candidate.raw_text.ilike(like)))
@@ -108,3 +130,75 @@ def candidate_pdf(cid: int, lang: str = "", anonymize: bool = False,
     audit(db, user, "export_pdf", "candidate", cid)
     return Response(pdf, media_type="application/pdf",
                     headers={"Content-Disposition": f'inline; filename="cv_{cid}.pdf"'})
+
+
+from pydantic import BaseModel, Field
+
+
+class CandidateNotifyIn(BaseModel):
+    action: str = Field("advance", description="'advance' (pasa a siguiente fase) o 'reject' (no seleccionado)")
+    stage_name: str = "Entrevista con el Equipo"
+    custom_message: str = ""
+    job_id: int | None = None
+
+
+@router.post("/{cid}/notify")
+def notify_candidate(
+    cid: int,
+    data: CandidateNotifyIn,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_roles("admin", "recruiter")),
+):
+    """Envía notificación por correo al candidato según su resultado:
+    - 'advance': Notifica que fue seleccionado y pasa a la siguiente fase del proceso.
+    - 'reject': Envía correo de agradecimiento y actualización respetuosa informando que no fue elegido.
+    """
+    from ..models import Job
+    from ..services.email import notify_candidate_not_selected, notify_candidate_stage_advance
+
+    c = _get(db, user, cid)
+    if not c.email:
+        raise HTTPException(400, "El candidato no tiene correo electrónico registrado")
+
+    target_job_id = data.job_id or c.applied_job_id
+    job = db.get(Job, target_job_id) if target_job_id else None
+    job_title = job.title if job else "Posición en Proceso de Selección"
+    company_name = user.tenant.name
+
+    if data.action == "advance":
+        email_res = notify_candidate_stage_advance(
+            candidate_email=c.email,
+            candidate_name=c.full_name or "Candidato",
+            job_title=job_title,
+            company_name=company_name,
+            stage_name=data.stage_name,
+            custom_message=data.custom_message or None,
+        )
+        if c.status in ("nuevo", "revisado"):
+            c.status = "entrevista"
+        message = f"Se notificó a {c.full_name} su avance a '{data.stage_name}'"
+    elif data.action == "reject":
+        email_res = notify_candidate_not_selected(
+            candidate_email=c.email,
+            candidate_name=c.full_name or "Candidato",
+            job_title=job_title,
+            company_name=company_name,
+            custom_message=data.custom_message or None,
+        )
+        c.status = "descartado"
+        message = f"Se envió correo de agradecimiento y no selección a {c.full_name}"
+    else:
+        raise HTTPException(400, "Acción no válida. Usa 'advance' o 'reject'")
+
+    db.commit()
+    db.refresh(c)
+    audit(db, user, f"notify_{data.action}", "candidate", c.id)
+
+    return {
+        "ok": True,
+        "action": data.action,
+        "status": c.status,
+        "message": message,
+        "email_delivery": email_res,
+    }
+
