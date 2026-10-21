@@ -1,12 +1,15 @@
+import socket
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import inspect, text
 
 from .database import Base, engine
 from .routers import ai, auth, candidate_auth, candidates, jobs, public, universities
+
 
 
 def migrate_schema():
@@ -50,6 +53,14 @@ app = FastAPI(
     lifespan=lifespan
 )
 
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 app.include_router(auth.router)
 app.include_router(candidates.router)
 app.include_router(jobs.router)
@@ -64,5 +75,51 @@ def health():
     return {"status": "ok"}
 
 
+@app.get("/api/network-info")
+def get_network_info():
+    """Retorna la IP de red local para conectar celulares y otros equipos en la misma Wi-Fi."""
+    import subprocess
+    ips = []
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("8.8.8.8", 80))
+        ip = s.getsockname()[0]
+        s.close()
+        if ip and not ip.startswith("127."):
+            ips.append(ip)
+    except Exception:
+        pass
+
+    try:
+        out = subprocess.check_output(["hostname", "-I"], text=True)
+        for part in out.split():
+            if "." in part and part.count(".") == 3 and not part.startswith("127."):
+                if part not in ips:
+                    ips.append(part)
+    except Exception:
+        pass
+
+    try:
+        out = subprocess.check_output(["ip", "route", "get", "1.1.1.1"], text=True)
+        tokens = out.split()
+        if "src" in tokens:
+            src_ip = tokens[tokens.index("src") + 1]
+            if src_ip and not src_ip.startswith("127.") and src_ip not in ips:
+                ips.append(src_ip)
+    except Exception:
+        pass
+
+    primary_ip = ips[0] if ips else "127.0.0.1"
+    return {
+        "local_ip": primary_ip,
+        "available_ips": ips,
+        "port": 8000,
+        "lan_url": f"http://{primary_ip}:8000",
+        "instructions": f"Para conectar celulares y otros equipos en la misma red Wi-Fi, abre en el navegador: http://{primary_ip}:8000",
+    }
+
+
+
 # Interfaz web (SPA) servida por la misma app. Debe ir al final: captura "/".
 app.mount("/", StaticFiles(directory=Path(__file__).parent / "static", html=True), name="ui")
+

@@ -2,7 +2,11 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#1F4E79">
 <title>CVFlow — Plataforma de Selección & IA</title>
 <style>
 :root {
@@ -403,11 +407,155 @@ main.main-content {
 .toast.err { background: var(--bad); color: #fff; }
 @keyframes in { from { opacity: 0; transform: translateY(10px); } }
 
-@media (max-width: 860px) {
+@media (max-width: 900px) {
   #shell-empresa { grid-template-columns: 1fr; }
-  nav.emp-nav { position: static; height: auto; flex-direction: row; flex-wrap: wrap; border-right: 0; border-bottom: 1px solid var(--line); }
-  .grid2 { grid-template-columns: 1fr; }
-  #topbar { padding: 10px 14px; flex-wrap: wrap; }
+  nav.emp-nav { 
+    position: sticky; 
+    top: 57px; 
+    z-index: 25;
+    height: auto; 
+    flex-direction: row; 
+    flex-wrap: nowrap; 
+    overflow-x: auto; 
+    -webkit-overflow-scrolling: touch;
+    border-right: 0; 
+    border-bottom: 1px solid var(--line);
+    padding: 8px 12px;
+    gap: 6px;
+    background: var(--panel);
+  }
+  nav.emp-nav .nav-item { 
+    white-space: nowrap; 
+    padding: 8px 14px; 
+    font-size: 13px;
+    flex-shrink: 0;
+  }
+  nav.emp-nav .co-title, nav.emp-nav .co-sub, nav.emp-nav .sp { display: none; }
+  .grid2, .grid3, .grid4 { grid-template-columns: 1fr !important; }
+  #topbar { padding: 10px 14px; flex-wrap: wrap; gap: 8px; }
+  .main-content { padding: 16px 12px; }
+  #shell-candidato, #shell-universidad { padding: 16px 12px !important; }
+  .hero-box { padding: 22px 16px !important; }
+  .cand-tabs {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    justify-content: flex-start;
+    padding-bottom: 4px;
+    gap: 6px;
+  }
+  .cand-tab-btn {
+    white-space: nowrap;
+    flex-shrink: 0;
+    padding: 8px 14px;
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 640px) {
+  body {
+    -webkit-text-size-adjust: 100%;
+    overflow-x: hidden;
+  }
+  #topbar {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+  .brand-title {
+    font-size: 16px;
+  }
+  .mode-switcher {
+    width: 100%;
+    order: 3;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    justify-content: flex-start;
+    padding: 4px;
+    gap: 6px;
+    border-radius: 8px;
+    scrollbar-width: none;
+  }
+  .mode-switcher::-webkit-scrollbar { display: none; }
+  .mode-btn {
+    padding: 6px 12px;
+    font-size: 12px;
+    flex: 0 0 auto;
+    justify-content: center;
+    white-space: nowrap;
+  }
+  .hide-mobile { display: none !important; }
+  #drawer {
+    width: 100% !important;
+    max-width: 100vw !important;
+    padding: 16px 12px !important;
+    box-shadow: none !important;
+  }
+  #modal {
+    width: 95% !important;
+    padding: 16px 14px !important;
+    border-radius: 12px !important;
+    max-height: 94vh !important;
+  }
+  .item-row {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+    padding: 12px !important;
+  }
+  .item-row > .row:last-child {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    width: 100%;
+    gap: 6px;
+    border-top: 1px dashed var(--line);
+    padding-top: 8px;
+  }
+  input, select, textarea {
+    font-size: 16px !important; /* Previene auto-zoom en iPhone / iOS */
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .btn {
+    min-height: 40px;
+    padding: 8px 14px;
+    touch-action: manipulation;
+  }
+  .btn.sm {
+    min-height: 34px;
+    padding: 6px 12px;
+  }
+  .panel {
+    padding: 14px 12px;
+    border-radius: 10px;
+  }
+  .kpi-card {
+    padding: 14px 12px;
+  }
+  .kpi-val {
+    font-size: 26px;
+  }
+  h1 { font-size: 20px !important; }
+  h2 { font-size: 17px !important; }
+  h3 { font-size: 15px !important; }
+  .drawer-tabs {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    flex-wrap: nowrap;
+    white-space: nowrap;
+  }
+  .drawer-tabs button {
+    flex-shrink: 0;
+    padding: 6px 10px;
+  }
+  #company-filter-pills {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    flex-wrap: nowrap !important;
+    padding-bottom: 4px;
+  }
+  #company-filter-pills .chip {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
 }
 </style>
 </head>
@@ -431,7 +579,12 @@ main.main-content {
     </button>
   </div>
 
-  <div id="topbar-user" class="row" style="gap:8px"></div>
+  <div class="row" style="gap:8px;align-items:center">
+    <button class="btn ghost sm" id="btn-device-connect" title="Conectar celular u otros equipos" style="display:flex;align-items:center;gap:4px">
+      <span>📱</span> <span class="hide-mobile">Conectar Celular</span>
+    </button>
+    <div id="topbar-user" class="row" style="gap:8px"></div>
+  </div>
 </header>
 
 <div id="app"></div>
@@ -579,6 +732,90 @@ $('#logo-link').onclick = e => {
   else if (S.mode === 'universidad') renderPortalUniversidades();
   else renderPortalCandidatos();
 };
+
+function openDeviceConnectModal() {
+  run(async () => {
+    let lanUrl = window.location.origin;
+    let net = { available_ips: [], local_ip: '127.0.0.1' };
+    try {
+      net = await fetch('/api/network-info').then(r => r.json());
+      if (net && net.local_ip && net.local_ip !== '127.0.0.1') {
+        lanUrl = `http://${net.local_ip}:${net.port || window.location.port || 8000}`;
+      } else if (window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
+        lanUrl = window.location.origin;
+      }
+    } catch (_) {}
+
+    const renderQR = url => `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(url)}`;
+
+    openModal(`
+      <div class="stack" style="text-align:center;align-items:center">
+        <div style="font-size:36px">📱 💻</div>
+        <h2 style="font-size:20px;margin-top:2px">Conectar Celulares y Otros Equipos</h2>
+        <p class="muted" style="font-size:13px;max-width:440px;margin:4px 0 14px">
+          Abre CVFlow en cualquier teléfono móvil (Android o iPhone), tablet u otra laptop conectada a la misma red Wi-Fi o red local.
+        </p>
+
+        <div style="background:#fff;padding:12px;border-radius:12px;border:1px solid var(--line);box-shadow:var(--shadow);display:inline-block">
+          <img id="modal-qr-img" src="${renderQR(lanUrl)}" alt="Código QR para celular" style="width:170px;height:170px;display:block">
+        </div>
+
+        <div style="width:100%;margin-top:14px;text-align:left">
+          <label style="font-size:12px;margin:0 0 4px">Enlace de acceso directo (puedes editar la IP de tu Wi-Fi si es necesario):</label>
+          <div class="row" style="gap:6px">
+            <input id="lan-url-input" value="${esc(lanUrl)}" style="font-family:monospace;font-weight:700;font-size:14px;background:var(--panel-alt)">
+            <button class="btn sm" id="btn-copy-lan-url">Copiar</button>
+          </div>
+          ${net.available_ips && net.available_ips.length ? `
+            <div class="row" style="gap:6px;margin-top:8px">
+              <span class="muted" style="font-size:11px">IPs detectadas en tu equipo:</span>
+              ${net.available_ips.map(ip => `<button type="button" class="chip sm" data-pick-ip="${esc(ip)}">👉 ${esc(ip)}</button>`).join('')}
+            </div>
+          ` : ''}
+        </div>
+
+        <div class="panel" style="background:var(--panel-alt);border:1px solid var(--line);text-align:left;font-size:13px;line-height:1.55;width:100%;margin-top:10px">
+          <b>📌 Instrucciones para conectar tu celular:</b>
+          <ol style="margin:6px 0 0;padding-left:20px">
+            <li>Asegúrate de que tu celular esté en la <b>misma red Wi-Fi</b> de esta computadora.</li>
+            <li>Inicia el servidor en tu terminal ejecutando:
+              <br><code style="background:var(--bg);padding:3px 6px;border-radius:4px;font-size:12px;font-weight:700;display:inline-block;margin-top:4px;color:var(--accent)">python run_server.py</code>
+              <br><span class="muted" style="font-size:11px">(o bien: <code>venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000</code>)</span>
+            </li>
+            <li>Apunta la cámara de tu celular al <b>código QR</b> arriba o escribe la dirección en Chrome / Safari.</li>
+          </ol>
+        </div>
+      </div>
+    `);
+
+    const inp = $('#lan-url-input');
+    if (inp) {
+      inp.oninput = () => {
+        const u = inp.value.trim();
+        if (u) $('#modal-qr-img').src = renderQR(u);
+      };
+    }
+
+    document.querySelectorAll('[data-pick-ip]').forEach(btn => {
+      btn.onclick = () => {
+        const port = window.location.port || 8000;
+        const newUrl = `http://${btn.dataset.pickIp}:${port}`;
+        if (inp) inp.value = newUrl;
+        $('#modal-qr-img').src = renderQR(newUrl);
+        toast(`Dirección actualizada a ${btn.dataset.pickIp}`);
+      };
+    });
+
+    $('#btn-copy-lan-url').onclick = () => {
+      navigator.clipboard.writeText(inp ? inp.value : lanUrl);
+      toast('¡Enlace copiado al portapapeles!');
+    };
+  });
+}
+
+const btnDevConnect = $('#btn-device-connect');
+if (btnDevConnect) btnDevConnect.onclick = openDeviceConnectModal;
+
 
 function logout() {
   localStorage.removeItem('cvflow_t');
