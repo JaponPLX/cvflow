@@ -4,6 +4,7 @@ Permite enviar correos reales vía Gmail (SMTP con contraseña de aplicación)
 o modo simulación seguro cuando aún no se han configurado credenciales.
 """
 import email.message
+import html
 import logging
 import smtplib
 from typing import Any, Optional
@@ -157,3 +158,56 @@ def notify_company_new_candidate(
     </html>
     """
     return send_email(company_email, subject, html)
+
+
+def _candidate_email(title: str, paragraphs: list[str], custom_message: Optional[str], company_name: str) -> str:
+    """HTML sencillo para los avisos al candidato. Escapa los datos: vienen de CVs y formularios."""
+    body = "".join(f"<p>{html.escape(p)}</p>" for p in paragraphs)
+    if custom_message:
+        body += f"<blockquote>{html.escape(custom_message)}</blockquote>"
+    return (
+        '<!DOCTYPE html><html><head><meta charset="utf-8"></head>'
+        '<body style="font-family: Arial, sans-serif; line-height: 1.6; color: #1e293b;">'
+        f'<h2 style="color: #1e40af;">{html.escape(title)}</h2>{body}'
+        f'<p style="font-size: 12px; color: #94a3b8;">Enviado por CVFlow en nombre de {html.escape(company_name)}.</p>'
+        "</body></html>"
+    )
+
+
+def notify_candidate_stage_advance(
+    candidate_email: str,
+    candidate_name: str,
+    job_title: str,
+    company_name: str,
+    stage_name: str = "Entrevista con el Equipo",
+    custom_message: Optional[str] = None,
+) -> dict[str, Any]:
+    """Avisa al candidato de que pasa a la siguiente fase."""
+    content = _candidate_email(
+        "Avanzas a la siguiente fase",
+        [f"Hola {candidate_name},",
+         f"Tu candidatura para {job_title} en {company_name} pasa a la siguiente fase: {stage_name}.",
+         "El equipo de selección te contactará para acordar los detalles."],
+        custom_message, company_name)
+    return send_email(candidate_email, _subject(f"Avanzas en el proceso de {job_title} en {company_name}"), content)
+
+
+def notify_candidate_not_selected(
+    candidate_email: str,
+    candidate_name: str,
+    job_title: str,
+    company_name: str,
+    custom_message: Optional[str] = None,
+) -> dict[str, Any]:
+    """Avisa con respeto al candidato de que no fue seleccionado."""
+    content = _candidate_email(
+        "Actualización de tu proceso",
+        [f"Hola {candidate_name},",
+         f"Gracias por tu interés en la vacante {job_title} de {company_name}.",
+         "En esta ocasión el proceso continuará con otras candidaturas. Te deseamos mucho éxito."],
+        custom_message, company_name)
+    return send_email(candidate_email, _subject(f"Tu proceso para {job_title} en {company_name}"), content)
+
+
+def _subject(text: str) -> str:
+    return " ".join(text.split())
